@@ -1,0 +1,118 @@
+type Property {
+  id: ID!
+  name: String!
+  timezone: String!
+}
+
+type BookingRef {
+  channel: String!
+  externalId: String!
+}
+
+type RoomCard {
+  roomId: ID!
+  number: String!
+  roomType: String!
+  status: RoomStatus!
+  until: DateTime
+  booking: BookingRef
+  nextStartAt: DateTime
+}
+
+enum RoomStatus {
+  FOR_SALE
+  OVERNIGHT
+  HOURLY
+  CLEANING
+  MAINTENANCE
+  STOP_SELL
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+type TimelineSegment {
+  kind: SegmentKind!
+  start: DateTime!
+  end: DateTime!
+  occupiedEnd: DateTime!
+  booking: BookingRef
+  upgraded: Boolean!
+}
+
+enum SegmentKind {
+  OVERNIGHT
+  HOURLY
+  MAINTENANCE
+  STOP_SELL
+}
+
+type TimelineRoom {
+  roomId: ID!
+  number: String!
+  roomType: String!
+  segments: [TimelineSegment!]!
+}
+
+type Conflict {
+  id: ID!
+  booking: BookingRef!
+  roomType: String!
+  product: String!
+  start: DateTime!
+  end: DateTime!
+  reason: String!
+  detectedAt: DateTime!
+  resolvedAt: DateTime
+  resolution: String
+}
+
+type InventoryChange {
+  propertyId: ID!
+  changedAt: DateTime!
+}
+
+type ChannelAlert {
+  kind: ChannelAlertKind!
+  detail: String!
+  openedAt: DateTime!
+}
+
+enum ChannelAlertKind {
+  UNREACHABLE
+  MISSED_BOOKINGS
+  SILENT
+  PUSH_FAILING
+}
+
+type ChannelHealth {
+  code: String!
+  mode: String!
+  ok: Boolean!
+  lastEventAt: DateTime
+  lastDeliveredAt: DateTime
+  lastProbeOkAt: DateTime
+  missingBookings: [String!]!
+  alerts: [ChannelAlert!]!
+}
+
+type Health {
+  ok: Boolean!
+  db: String!
+  redis: String!
+}
+
+type Query {
+  properties: [Property!]!
+  rooms(propertyId: ID!, at: DateTime): [RoomCard!]!
+  timeline(propertyId: ID!, from: DateTime!, to: DateTime!): [TimelineRoom!]!
+  conflicts(propertyId: ID!, open: Boolean, limit: Int): [Conflict!]!
+  channelHealth: [ChannelHealth!]!
+  health: Health!
+}
+
+type Subscription {
+  inventoryChanged(propertyId: ID!): InventoryChange!
+}
