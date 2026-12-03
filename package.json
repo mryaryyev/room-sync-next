@@ -44,5 +44,10 @@
     "prettier": "^3.10.2",
     "typescript": "~5.8",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "graphql-config": {
+      "minimatch": "^11.0.10"
+    }
   }
 }
