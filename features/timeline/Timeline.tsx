@@ -1,0 +1,270 @@
+import { useEffect, useRef } from 'react';
+import Box from '@mui/material/Box';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { SectionCard } from '@/components/SectionCard';
+import { CLEANING_STYLE, segmentStyle } from '@/lib/status';
+import { formatDay, formatTime } from '@/lib/time';
+import { boxFor, pointFor, ticks } from './geometry';
+import { useTimeline } from './useTimeline';
+
+interface Props {
+  propertyId: string;
+  timeZone: string;
+  from: Date;
+  to: Date;
+  /** Start of each visible day, for the day labels. */
+  days: Date[];
+  now: Date;
+}
+
+const LABEL_WIDTH = 104;
+const ROW_HEIGHT = 34;
+const TICK_HOURS = 3;
+
+/**
+ * One row per room, one bar per hold, drawn with CSS grid and percentages (no chart library).
+ * The grid has a minimum width and scrolls inside its own box, so a phone screen never scrolls
+ * sideways as a whole; the room column stays in place while scrolling.
+ */
+export function Timeline({ propertyId, timeZone, from, to, days, now }: Props) {
+  const { data, loading, error } = useTimeline(propertyId, from, to);
+  const gridLines = ticks(from, to, TICK_HOURS);
+  const nowAt = pointFor(now, from, to);
+
+  // On a narrow screen, open the timeline at "now" instead of at midnight; only once, so the
+  // view does not jump back while someone is scrolling and data refreshes.
+  const scroller = useRef<HTMLDivElement>(null);
+  const scrolledToNow = useRef(false);
+  const hasData = !!data;
+  useEffect(() => {
+    const box = scroller.current;
+    if (!hasData || !box || nowAt === null || scrolledToNow.current) return;
+    scrolledToNow.current = true;
+    const track = box.scrollWidth - LABEL_WIDTH;
+    const visibleTrack = box.clientWidth - LABEL_WIDTH;
+    box.scrollLeft = (track * nowAt) / 100 - visibleTrack / 4;
+  }, [hasData, nowAt]);
+
+  const nowLine = nowAt !== null && (
+    <Box
+      aria-hidden
+      sx={{
+        position: 'absolute',
+        top: 0,
+        bottom: 0,
+        left: `${nowAt}%`,
+        width: 2,
+        bgcolor: 'error.main',
+        zIndex: 2,
+      }}
+    />
+  );
+
+  const lines = gridLines.map((t) => (
+    <Box
+      key={t.left}
+      aria-hidden
+      sx={{
+        position: 'absolute',
+        top: 0,
+        bottom: 0,
+        left: `${t.left}%`,
+        borderLeft: '1px solid',
+        borderColor:
+          t.left === 0 || days.some((d) => d.getTime() === t.at.getTime())
+            ? 'grey.500'
+            : 'grey.200',
+      }}
+    />
+  ));
+
+  return (
+    <SectionCard
+      title="Zaman çizelgesi"
+      action={<Legend />}
+      loading={loading}
+      error={error}
+      hasData={hasData}
+    >
+      <Box
+        ref={scroller}
+        sx={{ overflowX: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}
+      >
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: `${LABEL_WIDTH}px 1fr`,
+            minWidth: 1100,
+          }}
+        >
+          {/* Header: day names and hours */}
+          <Box sx={stickyCell} />
+          <Box sx={{ position: 'relative', height: 44, borderBottom: 1, borderColor: 'divider' }}>
+            {days.map((day) => {
+              const left = pointFor(day, from, to);
+              return (
+                left !== null && (
+                  <Typography
+                    key={day.getTime()}
+                    variant="caption"
+                    sx={{
+                      position: 'absolute',
+                      top: 2,
+                      left: `calc(${left}% + 4px)`,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {formatDay(day, timeZone)}
+                  </Typography>
+                )
+              );
+            })}
+            {gridLines.map((t) => (
+              <Typography
+                key={t.left}
+                variant="caption"
+                color="text.secondary"
+                sx={{ position: 'absolute', bottom: 2, left: `calc(${t.left}% + 4px)` }}
+              >
+                {formatTime(t.at, timeZone)}
+              </Typography>
+            ))}
+            {nowLine}
+          </Box>
+
+          {data?.timeline.map((room) => (
+            <Box key={room.roomId} sx={{ display: 'contents' }}>
+              <Box
+                sx={{
+                  ...stickyCell,
+                  height: ROW_HEIGHT,
+                  px: 1,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 0.5,
+                }}
+              >
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                  {room.number}
+                </Typography>
+                <Typography variant="caption" color="text.secondary" noWrap>
+                  {room.roomType}
+                </Typography>
+              </Box>
+              <Box
+                sx={{
+                  position: 'relative',
+                  height: ROW_HEIGHT,
+                  borderBottom: 1,
+                  borderColor: 'divider',
+                }}
+              >
+                {lines}
+                {room.segments.map((segment) => {
+                  const style = segmentStyle(segment.kind);
+                  const stay = boxFor(segment.start, segment.end, from, to);
+                  const cleaning = boxFor(segment.end, segment.occupiedEnd, from, to);
+                  const who = segment.booking
+                    ? `${segment.booking.channel} · ${segment.booking.externalId}`
+                    : style.label;
+                  const title = [
+                    who,
+                    `${formatDay(segment.start, timeZone)} ${formatTime(segment.start, timeZone)} → ${formatDay(segment.end, timeZone)} ${formatTime(segment.end, timeZone)}`,
+                    segment.occupiedEnd !== segment.end
+                      ? `temizlik bitişi ${formatTime(segment.occupiedEnd, timeZone)}`
+                      : '',
+                    segment.upgraded ? 'upgrade: satılan tipten üst tipe verildi' : '',
+                  ]
+                    .filter(Boolean)
+                    .join('\n');
+                  return (
+                    <Box key={`${segment.kind}-${segment.start}`} title={title}>
+                      {stay && (
+                        <Box
+                          sx={{
+                            ...bar(stay.left, stay.width),
+                            bgcolor: style.bg,
+                            color: style.fg,
+                            borderTopLeftRadius: stay.cutStart ? 0 : 4,
+                            borderBottomLeftRadius: stay.cutStart ? 0 : 4,
+                            outline: segment.upgraded ? '2px dashed' : 'none',
+                            outlineColor: 'warning.light',
+                            outlineOffset: -2,
+                          }}
+                        >
+                          <Typography
+                            variant="caption"
+                            noWrap
+                            sx={{ px: 0.5, lineHeight: `${ROW_HEIGHT - 10}px` }}
+                          >
+                            {segment.upgraded ? '↑ ' : ''}
+                            {who}
+                          </Typography>
+                        </Box>
+                      )}
+                      {cleaning && (
+                        <Box
+                          sx={{
+                            ...bar(cleaning.left, cleaning.width),
+                            background: `repeating-linear-gradient(45deg, ${CLEANING_STYLE.bg}, ${CLEANING_STYLE.bg} 4px, #fff3c4 4px, #fff3c4 8px)`,
+                            borderTopRightRadius: cleaning.cutEnd ? 0 : 4,
+                            borderBottomRightRadius: cleaning.cutEnd ? 0 : 4,
+                          }}
+                        />
+                      )}
+                    </Box>
+                  );
+                })}
+                {nowLine}
+              </Box>
+            </Box>
+          ))}
+        </Box>
+      </Box>
+    </SectionCard>
+  );
+}
+
+const stickyCell = {
+  position: 'sticky',
+  left: 0,
+  zIndex: 3,
+  bgcolor: 'background.paper',
+  borderRight: 1,
+  borderBottom: 1,
+  borderColor: 'divider',
+} as const;
+
+function bar(left: number, width: number) {
+  return {
+    position: 'absolute',
+    top: 5,
+    bottom: 5,
+    left: `${left}%`,
+    width: `${width}%`,
+    overflow: 'hidden',
+    zIndex: 1,
+  } as const;
+}
+
+function Legend() {
+  const items = [
+    segmentStyle('OVERNIGHT'),
+    segmentStyle('HOURLY'),
+    CLEANING_STYLE,
+    segmentStyle('MAINTENANCE'),
+    segmentStyle('STOP_SELL'),
+  ];
+  return (
+    <Stack direction="row" sx={{ gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
+      {items.map((item) => (
+        <Stack key={item.label} direction="row" sx={{ gap: 0.5, alignItems: 'center' }}>
+          <Box sx={{ width: 12, height: 12, borderRadius: 0.5, bgcolor: item.bg }} />
+          <Typography variant="caption">{item.label}</Typography>
+        </Stack>
+      ))}
+      <Typography variant="caption">↑ upgrade</Typography>
+    </Stack>
+  );
+}
