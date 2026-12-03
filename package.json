@@ -1,0 +1,48 @@
+{
+  "name": "room-sync-next",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Front desk dashboard for room-sync: room status, timeline, conflicts and channel health with live updates.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "next dev -p 3001",
+    "build": "next build",
+    "start": "next start -p 3001",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "codegen": "graphql-codegen",
+    "codegen:check": "graphql-codegen --check",
+    "schema:pull": "node scripts/pull-schema.mjs"
+  },
+  "dependencies": {
+    "@apollo/client": "^4.3.9",
+    "@emotion/cache": "^11.14.0",
+    "@emotion/react": "^11.14.0",
+    "@emotion/server": "^11.11.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/material": "^9.6.0",
+    "@mui/material-nextjs": "^9.6.0",
+    "graphql": "^16.15.0",
+    "graphql-ws": "^6.4.3",
+    "next": "^16.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@graphql-codegen/cli": "^8.0.0",
+    "@graphql-codegen/client-preset": "^7.0.1",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.0",
+    "prettier": "^3.10.2",
+    "typescript": "~5.8",
+    "vitest": "^5.1.2"
+  }
+}

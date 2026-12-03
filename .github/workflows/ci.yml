@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      # Build-time settings; nothing is called during CI (the schema is a committed file).
+      API_URL: http://localhost:3000
+      NEXT_PUBLIC_GRAPHQL_WS_URL: ws://localhost:3000/graphql
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      # Fails when a query no longer matches graphql/schema.graphql or generated types are stale.
+      - run: npm run codegen:check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
