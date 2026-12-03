@@ -1,0 +1,6 @@
+.next
+node_modules
+graphql/generated
+graphql/schema.graphql
+package-lock.json
+next-env.d.ts
