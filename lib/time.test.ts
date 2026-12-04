@@ -4,6 +4,7 @@ import {
   dayLabel,
   formatDuration,
   formatTime,
+  localHour,
   startOfLocalDay,
   zoneOffsetMs,
 } from './time';
@@ -71,5 +72,13 @@ describe('desk wording', () => {
     expect(dayLabel('2026-12-04T15:00:00Z', now, 'Asia/Seoul', tr)).toBe('Yarın');
     expect(dayLabel('2026-12-06T15:00:00Z', now, 'Asia/Seoul', ko)).toBe('12월 7일 (월)');
     expect(dayLabel('2026-12-06T15:00:00Z', now, 'Asia/Seoul', tr)).toBe('7 Ara Pzt');
+  });
+});
+
+describe('localHour', () => {
+  it("reads the hour on the property's clock, midnight as 0", () => {
+    expect(localHour('2026-12-04T15:00:00Z', 'Asia/Seoul')).toBe(0);
+    expect(localHour('2026-12-04T21:30:00Z', 'Asia/Seoul')).toBe(6);
+    expect(localHour('2026-12-04T09:00:00Z', 'Asia/Seoul')).toBe(18);
   });
 });

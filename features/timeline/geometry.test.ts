@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boxFor, pointFor, ticks } from './geometry';
+import { boxFor, lineWeight, pointFor, ticks } from './geometry';
 
 // A 48 hour window: 1 hour = 100 / 48 %.
 const from = new Date('2026-12-06T15:00:00Z'); // 00:00 in Seoul
@@ -72,7 +72,19 @@ describe('ticks', () => {
     expect(lines[8]?.left).toBeCloseTo(50);
   });
 
+  it('draws a line every hour: 48 lines over 48 hours', () => {
+    expect(ticks(from, to, 1)).toHaveLength(48);
+  });
+
   it('returns nothing for an empty window', () => {
     expect(ticks(from, from, 3)).toEqual([]);
+  });
+});
+
+describe('lineWeight', () => {
+  it('makes midnight the strongest line, then 6 / 12 / 18, then the other hours', () => {
+    expect(lineWeight(0)).toBe('day');
+    expect([6, 12, 18].map(lineWeight)).toEqual(['quarter', 'quarter', 'quarter']);
+    expect([1, 5, 13, 23].map(lineWeight)).toEqual(['hour', 'hour', 'hour', 'hour']);
   });
 });

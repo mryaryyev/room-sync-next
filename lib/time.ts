@@ -51,6 +51,15 @@ export function addLocalDays(dayStart: Date, days: number, timeZone: string): Da
   return startOfLocalDay(new Date(dayStart.getTime() + (days * 24 + 12) * HOUR_MS), timeZone);
 }
 
+/** The hour (0–23) on the property's clock, for the short hour labels of the timeline. */
+export function localHour(iso: string | Date, timeZone: string): number {
+  return Number(
+    new Intl.DateTimeFormat('en-GB', { timeZone, hour: 'numeric', hourCycle: 'h23' }).format(
+      new Date(iso),
+    ),
+  );
+}
+
 /** "14:05" in the property's zone; the same digits in every language. */
 export function formatTime(iso: string | Date, timeZone: string): string {
   return new Intl.DateTimeFormat('en-GB', {

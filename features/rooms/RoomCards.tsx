@@ -4,6 +4,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { SectionCard } from '@/components/SectionCard';
 import type { RoomStatus } from '@/graphql/generated/graphql';
+import { bookingLabel } from '@/lib/bookingLabel';
 import { STATUS_STYLES, statusStyle } from '@/lib/status';
 import { formatDuration } from '@/lib/time';
 import { useWords } from '@/lib/useWords';
@@ -184,8 +185,7 @@ function RoomCard({ room, timeZone, now }: { room: Room; timeZone: string; now: 
   const hint = [
     `${room.number} · ${t(`status.${room.status}`)}`,
     left && t(free ? 'tile.takenIn' : 'tile.left', { duration: left }),
-    // Skip the channel when the booking id already names it (ota-b1-00011).
-    b && (b.externalId.startsWith(b.channel) ? b.externalId : `${b.channel} · ${b.externalId}`),
+    b && bookingLabel(b),
   ]
     .filter(Boolean)
     .join(' · ');

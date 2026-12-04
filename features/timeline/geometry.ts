@@ -41,6 +41,17 @@ export function pointFor(at: Date, from: Date, to: Date): number | null {
   return ((at.getTime() - from.getTime()) / span) * 100;
 }
 
+export type LineWeight = 'day' | 'quarter' | 'hour';
+
+/**
+ * How strong an hour's grid line is: midnight splits the days, 6 / 12 / 18 split each day in
+ * four, the other hours are faint so a block's start and end can be read without counting.
+ */
+export function lineWeight(hour: number): LineWeight {
+  if (hour === 0) return 'day';
+  return hour % 6 === 0 ? 'quarter' : 'hour';
+}
+
 /** Grid lines every `stepHours` from the window's start: their position and their moment. */
 export function ticks(from: Date, to: Date, stepHours: number): { at: Date; left: number }[] {
   const step = stepHours * 3_600_000;

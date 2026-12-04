@@ -1,12 +1,12 @@
-import { useEffect, useRef } from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { SectionCard } from '@/components/SectionCard';
 import { CLEANING_STYLE, segmentStyle, statusStyle } from '@/lib/status';
-import { formatDay, formatTime } from '@/lib/time';
+import { bookingLabel } from '@/lib/bookingLabel';
+import { formatDay, formatTime, localHour } from '@/lib/time';
 import { useWords } from '@/lib/useWords';
-import { boxFor, pointFor, ticks } from './geometry';
+import { type LineWeight, boxFor, lineWeight, pointFor, ticks } from './geometry';
 import { useTimeline } from './useTimeline';
 
 interface Props {
@@ -16,37 +16,37 @@ interface Props {
   to: Date;
   /** Start of each visible day, for the day labels. */
   days: Date[];
+  /** The whole days asked from the API; wider than [from, to) and stable through the day. */
+  fetchFrom: Date;
+  fetchTo: Date;
   now: Date;
 }
 
 const LABEL_WIDTH = 104;
 const ROW_HEIGHT = 34;
-const TICK_HOURS = 3;
+const TICK_HOURS = 1;
+
+const LINE_COLOR: Record<LineWeight, string> = {
+  day: 'grey.500',
+  quarter: 'grey.300',
+  hour: 'grey.100',
+};
 
 /**
  * One row per room, one bar per hold, drawn with CSS grid and percentages (no chart library).
  * The grid has a minimum width and scrolls inside its own box, so a phone screen never scrolls
  * sideways as a whole; the room column stays in place while scrolling.
  */
-export function Timeline({ propertyId, timeZone, from, to, days, now }: Props) {
-  const { data, loading, error } = useTimeline(propertyId, from, to);
+export function Timeline({ propertyId, timeZone, from, to, days, fetchFrom, fetchTo, now }: Props) {
+  const { data, loading, error } = useTimeline(propertyId, fetchFrom, fetchTo);
   const { t, intl } = useWords();
-  const gridLines = ticks(from, to, TICK_HOURS);
+  const gridLines = ticks(from, to, TICK_HOURS).map((tick) => {
+    const hour = localHour(tick.at, timeZone);
+    return { ...tick, hour, weight: lineWeight(hour) };
+  });
   const nowAt = pointFor(now, from, to);
 
-  // On a narrow screen, open the timeline at "now" instead of at midnight; only once, so the
-  // view does not jump back while someone is scrolling and data refreshes.
-  const scroller = useRef<HTMLDivElement>(null);
-  const scrolledToNow = useRef(false);
   const hasData = !!data;
-  useEffect(() => {
-    const box = scroller.current;
-    if (!hasData || !box || nowAt === null || scrolledToNow.current) return;
-    scrolledToNow.current = true;
-    const track = box.scrollWidth - LABEL_WIDTH;
-    const visibleTrack = box.clientWidth - LABEL_WIDTH;
-    box.scrollLeft = (track * nowAt) / 100 - visibleTrack / 4;
-  }, [hasData, nowAt]);
 
   const nowLine = nowAt !== null && (
     <Box
@@ -63,6 +63,24 @@ export function Timeline({ propertyId, timeZone, from, to, days, now }: Props) {
     />
   );
 
+  // The hours already gone are washed out, so the eye goes to what is still ahead. It lies
+  // over the bars but lets the mouse through, so their hints still show.
+  const past = nowAt !== null && (
+    <Box
+      aria-hidden
+      sx={{
+        position: 'absolute',
+        top: 0,
+        bottom: 0,
+        left: 0,
+        width: `${nowAt}%`,
+        bgcolor: 'rgba(255, 255, 255, 0.55)',
+        pointerEvents: 'none',
+        zIndex: 2,
+      }}
+    />
+  );
+
   const lines = gridLines.map((t) => (
     <Box
       key={t.left}
@@ -72,11 +90,8 @@ export function Timeline({ propertyId, timeZone, from, to, days, now }: Props) {
         top: 0,
         bottom: 0,
         left: `${t.left}%`,
-        borderLeft: '1px solid',
-        borderColor:
-          t.left === 0 || days.some((d) => d.getTime() === t.at.getTime())
-            ? 'grey.400'
-            : 'grey.100',
+        borderLeft: t.weight === 'day' ? '2px solid' : '1px solid',
+        borderColor: LINE_COLOR[t.weight],
       }}
     />
   ));
@@ -89,10 +104,7 @@ export function Timeline({ propertyId, timeZone, from, to, days, now }: Props) {
       error={error}
       hasData={hasData}
     >
-      <Box
-        ref={scroller}
-        sx={{ overflowX: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}
-      >
+      <Box sx={{ overflowX: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}>
         <Box
           sx={{
             display: 'grid',
@@ -103,42 +115,73 @@ export function Timeline({ propertyId, timeZone, from, to, days, now }: Props) {
           {/* Header: day names and hours */}
           <Box sx={stickyCell} />
           <Box sx={{ position: 'relative', height: 44, borderBottom: 1, borderColor: 'divider' }}>
-            {days.map((day) => {
-              const left = pointFor(day, from, to);
+            {/* Each day's name sits in a box as wide as the day and sticks to the left edge
+                while the timeline scrolls, so a phone opened at "now" still shows the day. */}
+            {days.map((day, i) => {
+              const span = boxFor(day, days[i + 1] ?? to, from, to);
               return (
-                left !== null && (
-                  <Typography
+                span && (
+                  <Box
                     key={day.getTime()}
-                    variant="caption"
                     sx={{
                       position: 'absolute',
                       top: 2,
-                      left: `calc(${left}% + 4px)`,
-                      fontWeight: 700,
+                      left: `${span.left}%`,
+                      width: `${span.width}%`,
+                      // Above the "now" line (2), below the "now" time (4).
+                      zIndex: 3,
                     }}
                   >
-                    {formatDay(day, timeZone, intl)}
-                  </Typography>
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        position: 'sticky',
+                        left: LABEL_WIDTH + 4,
+                        display: 'inline-block',
+                        ml: '4px',
+                        px: 0.5,
+                        fontWeight: 700,
+                        // Sits on the hour lines, so it gets its own background.
+                        bgcolor: 'background.paper',
+                      }}
+                    >
+                      {formatDay(day, timeZone, intl)}
+                    </Typography>
+                  </Box>
                 )
               );
             })}
-            {gridLines.map((t) => (
+            {/* Bare hours (0 … 23) fit one per hour; the day above says which day they are.
+                Each is centred on its line; the one on the left edge would be cut, so it is left
+                out (the next one says the hour). */}
+            {gridLines.slice(1).map((t) => (
               <Typography
                 key={t.left}
                 variant="caption"
-                color="text.secondary"
-                sx={{ position: 'absolute', bottom: 2, left: `calc(${t.left}% + 4px)` }}
+                sx={{
+                  position: 'absolute',
+                  bottom: 2,
+                  left: `${t.left}%`,
+                  transform: 'translateX(-50%)',
+                  fontSize: '0.7rem',
+                  lineHeight: 1.4,
+                  color: t.weight === 'hour' ? 'text.disabled' : 'text.primary',
+                  fontWeight: t.weight === 'hour' ? 400 : 700,
+                }}
               >
-                {formatTime(t.at, timeZone)}
+                {t.hour}
               </Typography>
             ))}
+            {lines}
             {nowLine}
+            {/* On the hour row, not the day row: on a phone "now" opens near the left edge,
+                right where the day's name sticks. It covers only the hour it already names. */}
             {nowAt !== null && (
               <Typography
                 variant="caption"
                 sx={{
                   position: 'absolute',
-                  top: 2,
+                  bottom: 1,
                   left: `${nowAt}%`,
                   transform: 'translateX(-50%)',
                   px: 0.5,
@@ -201,7 +244,7 @@ export function Timeline({ propertyId, timeZone, from, to, days, now }: Props) {
                   const stay = boxFor(segment.start, segment.end, from, to);
                   const cleaning = boxFor(segment.end, segment.occupiedEnd, from, to);
                   const who = segment.booking
-                    ? `${segment.booking.channel} · ${segment.booking.externalId}`
+                    ? bookingLabel(segment.booking)
                     : t(`status.${segment.kind}`);
                   const title = [
                     who,
@@ -253,6 +296,7 @@ export function Timeline({ propertyId, timeZone, from, to, days, now }: Props) {
                     </Box>
                   );
                 })}
+                {past}
                 {nowLine}
               </Box>
             </Box>
