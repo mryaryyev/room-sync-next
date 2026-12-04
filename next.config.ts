@@ -5,6 +5,8 @@ const apiUrl = process.env.API_URL ?? 'http://localhost:3000';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // A self-contained server in .next/standalone, so the Docker image needs no node_modules install.
+  output: 'standalone',
   agentRules: false,
   experimental: { agentUpgrade: false },
   // Bundled instead of `require`d on the server, so it shares MUI's copy of Emotion there too;
