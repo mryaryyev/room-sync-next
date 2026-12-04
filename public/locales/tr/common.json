@@ -1,0 +1,111 @@
+{
+  "app": {
+    "pages": {
+      "overview": "Genel bakış",
+      "timeline": "Zaman çizelgesi"
+    },
+    "nav": "Sayfalar",
+    "propertiesError": "Tesisler alınamadı. API çalışıyor mu?",
+    "noProperty": "Kayıtlı tesis yok.",
+    "property": "Tesis",
+    "language": "Dil"
+  },
+  "section": {
+    "staleData": "Son yenileme başarısız; eski veri gösteriliyor.",
+    "noData": "Veri alınamadı."
+  },
+  "summary": {
+    "label": "Özet",
+    "forSale": "Satışta",
+    "occupied": "Dolu",
+    "openConflicts": "Açık çakışma",
+    "badChannels": "Sorunlu kanal"
+  },
+  "connection": {
+    "live": "Canlı",
+    "fallback": "Yedek ({{seconds}} sn)",
+    "connecting": "Bağlanıyor…"
+  },
+  "status": {
+    "FOR_SALE": "Satışta",
+    "OVERNIGHT": "Gecelik",
+    "HOURLY": "Saatlik",
+    "CLEANING": "Temizlik",
+    "MAINTENANCE": "Bakım",
+    "STOP_SELL": "Satış kapalı"
+  },
+  "rooms": {
+    "title": "Odalar",
+    "count": "{{count}} oda",
+    "part": "{{count}} {{label}}"
+  },
+  "tile": {
+    "checkIn": "Giriş {{time}}",
+    "checkOut": "Çıkış {{time}}",
+    "ready": "Hazır {{time}}",
+    "reopen": "Açılış {{time}}",
+    "empty": "Boş",
+    "left": "{{duration}} kaldı",
+    "takenIn": "{{duration}} sonra dolu"
+  },
+  "duration": {
+    "min": "{{m}} dk",
+    "hour": "{{h}} sa",
+    "hourMin": "{{h}} sa {{m}} dk",
+    "day": "{{d}} gün",
+    "dayHour": "{{d}} gün {{h}} sa"
+  },
+  "day": {
+    "today": "Bugün",
+    "tomorrow": "Yarın"
+  },
+  "conflicts": {
+    "title": "Çakışmalar",
+    "subtitle": "Kanalın sattığı ama oda bulunamayan rezervasyonlar. Taşıma, upgrade ya da iptal kararı bekliyor.",
+    "stateLabel": "Çakışma durumu",
+    "open": "Açık {{count}}",
+    "resolved": "Çözülen {{count}}",
+    "channelFilter": "Kanal filtresi",
+    "all": "Tümü",
+    "noneOpen": "Açık çakışma yok.",
+    "noneResolved": "Çözülen çakışma yok.",
+    "product": {
+      "OVERNIGHT": "Gecelik",
+      "HOURLY": "Saatlik"
+    },
+    "reason": {
+      "NO_ROOM": "Oda yok"
+    },
+    "resolution": {
+      "ASSIGNED": "Odaya yerleşti",
+      "CANCELLED": "İptal edildi",
+      "default": "Çözüldü"
+    }
+  },
+  "channels": {
+    "title": "Kanal sağlığı",
+    "bad": "{{bad}} / {{all}} sorunlu",
+    "allOk": "Hepsi sağlıklı",
+    "ok": "Sağlıklı",
+    "problem": "Sorun var",
+    "mode": {
+      "A": "önce sorar",
+      "B": "önce satar"
+    },
+    "alert": {
+      "UNREACHABLE": "Yoklamalara cevap vermiyor",
+      "MISSED_BOOKINGS": "Bize ulaşmayan rezervasyon var",
+      "SILENT": "Beklenenden uzun süredir olay gelmiyor",
+      "PUSH_FAILING": "Stok güncellemeleri ulaşmıyor"
+    },
+    "openedAgo": "{{duration}} önce açıldı",
+    "missing": "Bizde olmayan rezervasyonlar: {{list}}",
+    "last": "Son olay {{event}} · son stok {{push}}"
+  },
+  "timeline": {
+    "title": "Zaman çizelgesi",
+    "cleaningEnds": "temizlik bitişi {{time}}",
+    "upgraded": "upgrade: satılan tipten üst tipe verildi",
+    "upgradeLegend": "↑ upgrade"
+  }
+}

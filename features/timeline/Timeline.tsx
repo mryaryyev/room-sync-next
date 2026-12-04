@@ -3,8 +3,9 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { SectionCard } from '@/components/SectionCard';
-import { CLEANING_STYLE, segmentStyle } from '@/lib/status';
+import { CLEANING_STYLE, segmentStyle, statusStyle } from '@/lib/status';
 import { formatDay, formatTime } from '@/lib/time';
+import { useWords } from '@/lib/useWords';
 import { boxFor, pointFor, ticks } from './geometry';
 import { useTimeline } from './useTimeline';
 
@@ -29,6 +30,7 @@ const TICK_HOURS = 3;
  */
 export function Timeline({ propertyId, timeZone, from, to, days, now }: Props) {
   const { data, loading, error } = useTimeline(propertyId, from, to);
+  const { t, intl } = useWords();
   const gridLines = ticks(from, to, TICK_HOURS);
   const nowAt = pointFor(now, from, to);
 
@@ -81,7 +83,7 @@ export function Timeline({ propertyId, timeZone, from, to, days, now }: Props) {
 
   return (
     <SectionCard
-      title="Zaman çizelgesi"
+      title={t('timeline.title')}
       action={<Legend />}
       loading={loading}
       error={error}
@@ -115,7 +117,7 @@ export function Timeline({ propertyId, timeZone, from, to, days, now }: Props) {
                       fontWeight: 700,
                     }}
                   >
-                    {formatDay(day, timeZone)}
+                    {formatDay(day, timeZone, intl)}
                   </Typography>
                 )
               );
@@ -200,14 +202,16 @@ export function Timeline({ propertyId, timeZone, from, to, days, now }: Props) {
                   const cleaning = boxFor(segment.end, segment.occupiedEnd, from, to);
                   const who = segment.booking
                     ? `${segment.booking.channel} · ${segment.booking.externalId}`
-                    : style.label;
+                    : t(`status.${segment.kind}`);
                   const title = [
                     who,
-                    `${formatDay(segment.start, timeZone)} ${formatTime(segment.start, timeZone)} → ${formatDay(segment.end, timeZone)} ${formatTime(segment.end, timeZone)}`,
+                    `${formatDay(segment.start, timeZone, intl)} ${formatTime(segment.start, timeZone)} → ${formatDay(segment.end, timeZone, intl)} ${formatTime(segment.end, timeZone)}`,
                     segment.occupiedEnd !== segment.end
-                      ? `temizlik bitişi ${formatTime(segment.occupiedEnd, timeZone)}`
+                      ? t('timeline.cleaningEnds', {
+                          time: formatTime(segment.occupiedEnd, timeZone),
+                        })
                       : '',
-                    segment.upgraded ? 'upgrade: satılan tipten üst tipe verildi' : '',
+                    segment.upgraded ? t('timeline.upgraded') : '',
                   ]
                     .filter(Boolean)
                     .join('\n');
@@ -282,22 +286,17 @@ function bar(left: number, width: number) {
 }
 
 function Legend() {
-  const items = [
-    segmentStyle('OVERNIGHT'),
-    segmentStyle('HOURLY'),
-    CLEANING_STYLE,
-    segmentStyle('MAINTENANCE'),
-    segmentStyle('STOP_SELL'),
-  ];
+  const { t } = useWords();
+  const kinds = ['OVERNIGHT', 'HOURLY', 'CLEANING', 'MAINTENANCE', 'STOP_SELL'] as const;
   return (
     <Stack direction="row" sx={{ gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
-      {items.map((item) => (
-        <Stack key={item.label} direction="row" sx={{ gap: 0.5, alignItems: 'center' }}>
-          <Box sx={{ width: 12, height: 12, borderRadius: 0.5, bgcolor: item.bg }} />
-          <Typography variant="caption">{item.label}</Typography>
+      {kinds.map((kind) => (
+        <Stack key={kind} direction="row" sx={{ gap: 0.5, alignItems: 'center' }}>
+          <Box sx={{ width: 12, height: 12, borderRadius: 0.5, bgcolor: statusStyle(kind).bg }} />
+          <Typography variant="caption">{t(`status.${kind}`)}</Typography>
         </Stack>
       ))}
-      <Typography variant="caption">↑ upgrade</Typography>
+      <Typography variant="caption">{t('timeline.upgradeLegend')}</Typography>
     </Stack>
   );
 }

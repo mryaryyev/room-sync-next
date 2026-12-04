@@ -1,7 +1,6 @@
 import type { RoomStatus, SegmentKind } from '@/graphql/generated/graphql';
 
 export interface StatusStyle {
-  label: string;
   /** Background of the card or bar. */
   bg: string;
   /** Text on that background; every pair passes WCAG AA (4.5:1). */
@@ -12,17 +11,16 @@ export interface StatusStyle {
   tint: string;
 }
 
-// One place for status colors: room cards and timeline bars read the same map, so "hourly" is
+// One place for status colors (the names are in the translation files, `status.<STATUS>`): room cards and timeline bars read the same map, so "hourly" is
 // the same purple everywhere. Record<RoomStatus, …> makes a new status in the schema a type error
 // here until it gets a color.
 export const STATUS_STYLES: Record<RoomStatus, StatusStyle> = {
-  FOR_SALE: { label: 'Satışta', bg: '#2e7d32', fg: '#ffffff', text: '#2e7d32', tint: '#e8f5e9' },
-  OVERNIGHT: { label: 'Gecelik', bg: '#1565c0', fg: '#ffffff', text: '#1565c0', tint: '#e6f1fb' },
-  HOURLY: { label: 'Saatlik', bg: '#6a1b9a', fg: '#ffffff', text: '#6a1b9a', tint: '#f3e9f8' },
-  CLEANING: { label: 'Temizlik', bg: '#f9a825', fg: '#1a1a1a', text: '#7a4f00', tint: '#fdf1d6' },
-  MAINTENANCE: { label: 'Bakım', bg: '#546e7a', fg: '#ffffff', text: '#455a64', tint: '#eceff1' },
+  FOR_SALE: { bg: '#2e7d32', fg: '#ffffff', text: '#2e7d32', tint: '#e8f5e9' },
+  OVERNIGHT: { bg: '#1565c0', fg: '#ffffff', text: '#1565c0', tint: '#e6f1fb' },
+  HOURLY: { bg: '#6a1b9a', fg: '#ffffff', text: '#6a1b9a', tint: '#f3e9f8' },
+  CLEANING: { bg: '#f9a825', fg: '#1a1a1a', text: '#7a4f00', tint: '#fdf1d6' },
+  MAINTENANCE: { bg: '#546e7a', fg: '#ffffff', text: '#455a64', tint: '#eceff1' },
   STOP_SELL: {
-    label: 'Satış kapalı',
     bg: '#c62828',
     fg: '#ffffff',
     text: '#c62828',

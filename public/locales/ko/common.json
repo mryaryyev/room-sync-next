@@ -1,0 +1,111 @@
+{
+  "app": {
+    "pages": {
+      "overview": "객실 현황",
+      "timeline": "타임라인"
+    },
+    "nav": "페이지",
+    "propertiesError": "숙소 정보를 불러오지 못했습니다. API가 실행 중인지 확인하세요.",
+    "noProperty": "등록된 숙소가 없습니다.",
+    "property": "숙소",
+    "language": "언어"
+  },
+  "section": {
+    "staleData": "새로고침에 실패해 이전 데이터를 표시합니다.",
+    "noData": "데이터를 불러오지 못했습니다."
+  },
+  "summary": {
+    "label": "요약",
+    "forSale": "판매중",
+    "occupied": "사용중",
+    "openConflicts": "미해결 오버부킹",
+    "badChannels": "문제 채널"
+  },
+  "connection": {
+    "live": "실시간",
+    "fallback": "대체 모드 ({{seconds}}초)",
+    "connecting": "연결 중…"
+  },
+  "status": {
+    "FOR_SALE": "판매중",
+    "OVERNIGHT": "숙박",
+    "HOURLY": "대실",
+    "CLEANING": "청소",
+    "MAINTENANCE": "점검",
+    "STOP_SELL": "판매중지"
+  },
+  "rooms": {
+    "title": "객실",
+    "count": "{{count}}실",
+    "part": "{{label}} {{count}}"
+  },
+  "tile": {
+    "checkIn": "입실 {{time}}",
+    "checkOut": "퇴실 {{time}}",
+    "ready": "청소완료 {{time}}",
+    "reopen": "판매재개 {{time}}",
+    "empty": "공실",
+    "left": "{{duration}} 남음",
+    "takenIn": "{{duration}} 후 입실"
+  },
+  "duration": {
+    "min": "{{m}}분",
+    "hour": "{{h}}시간",
+    "hourMin": "{{h}}시간 {{m}}분",
+    "day": "{{d}}일",
+    "dayHour": "{{d}}일 {{h}}시간"
+  },
+  "day": {
+    "today": "오늘",
+    "tomorrow": "내일"
+  },
+  "conflicts": {
+    "title": "오버부킹",
+    "subtitle": "채널에서 판매됐지만 배정할 객실이 없는 예약입니다. 객실 이동, 업그레이드 또는 취소 결정이 필요합니다.",
+    "stateLabel": "오버부킹 상태",
+    "open": "미해결 {{count}}",
+    "resolved": "해결됨 {{count}}",
+    "channelFilter": "채널 필터",
+    "all": "전체",
+    "noneOpen": "미해결 오버부킹이 없습니다.",
+    "noneResolved": "해결된 오버부킹이 없습니다.",
+    "product": {
+      "OVERNIGHT": "숙박",
+      "HOURLY": "대실"
+    },
+    "reason": {
+      "NO_ROOM": "객실 없음"
+    },
+    "resolution": {
+      "ASSIGNED": "객실 배정됨",
+      "CANCELLED": "취소됨",
+      "default": "해결됨"
+    }
+  },
+  "channels": {
+    "title": "채널 상태",
+    "bad": "문제 {{bad}} / {{all}}",
+    "allOk": "모두 정상",
+    "ok": "정상",
+    "problem": "문제 있음",
+    "mode": {
+      "A": "판매 전 확인",
+      "B": "선판매 후 통보"
+    },
+    "alert": {
+      "UNREACHABLE": "상태 확인에 응답하지 않습니다",
+      "MISSED_BOOKINGS": "수신되지 않은 예약이 있습니다",
+      "SILENT": "평소보다 오래 이벤트가 없습니다",
+      "PUSH_FAILING": "재고 업데이트가 전달되지 않습니다"
+    },
+    "openedAgo": "{{duration}} 전 발생",
+    "missing": "누락된 예약: {{list}}",
+    "last": "최근 이벤트 {{event}} · 최근 재고 전송 {{push}}"
+  },
+  "timeline": {
+    "title": "타임라인",
+    "cleaningEnds": "청소 종료 {{time}}",
+    "upgraded": "업그레이드: 판매된 타입보다 상위 객실 배정",
+    "upgradeLegend": "↑ 업그레이드"
+  }
+}

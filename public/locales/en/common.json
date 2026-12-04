@@ -1,0 +1,111 @@
+{
+  "app": {
+    "pages": {
+      "overview": "Overview",
+      "timeline": "Timeline"
+    },
+    "nav": "Pages",
+    "propertiesError": "Couldn't load properties. Is the API running?",
+    "noProperty": "No properties yet.",
+    "property": "Property",
+    "language": "Language"
+  },
+  "section": {
+    "staleData": "Last refresh failed; showing older data.",
+    "noData": "Couldn't load data."
+  },
+  "summary": {
+    "label": "Summary",
+    "forSale": "For sale",
+    "occupied": "Occupied",
+    "openConflicts": "Open conflicts",
+    "badChannels": "Failing channels"
+  },
+  "connection": {
+    "live": "Live",
+    "fallback": "Fallback ({{seconds}} s)",
+    "connecting": "Connecting…"
+  },
+  "status": {
+    "FOR_SALE": "For sale",
+    "OVERNIGHT": "Overnight",
+    "HOURLY": "Hourly",
+    "CLEANING": "Cleaning",
+    "MAINTENANCE": "Maintenance",
+    "STOP_SELL": "Stop sell"
+  },
+  "rooms": {
+    "title": "Rooms",
+    "count": "{{count}} rooms",
+    "part": "{{count}} {{label}}"
+  },
+  "tile": {
+    "checkIn": "Check-in {{time}}",
+    "checkOut": "Check-out {{time}}",
+    "ready": "Ready {{time}}",
+    "reopen": "Opens {{time}}",
+    "empty": "Free",
+    "left": "{{duration}} left",
+    "takenIn": "taken in {{duration}}"
+  },
+  "duration": {
+    "min": "{{m}} min",
+    "hour": "{{h}} h",
+    "hourMin": "{{h}} h {{m}} min",
+    "day": "{{d}} d",
+    "dayHour": "{{d}} d {{h}} h"
+  },
+  "day": {
+    "today": "Today",
+    "tomorrow": "Tomorrow"
+  },
+  "conflicts": {
+    "title": "Conflicts",
+    "subtitle": "Bookings a channel sold but no room could be found for. Each needs a move, an upgrade or a cancellation.",
+    "stateLabel": "Conflict state",
+    "open": "Open {{count}}",
+    "resolved": "Resolved {{count}}",
+    "channelFilter": "Channel filter",
+    "all": "All",
+    "noneOpen": "No open conflicts.",
+    "noneResolved": "No resolved conflicts.",
+    "product": {
+      "OVERNIGHT": "Overnight",
+      "HOURLY": "Hourly"
+    },
+    "reason": {
+      "NO_ROOM": "No room"
+    },
+    "resolution": {
+      "ASSIGNED": "Got a room",
+      "CANCELLED": "Cancelled",
+      "default": "Resolved"
+    }
+  },
+  "channels": {
+    "title": "Channel health",
+    "bad": "{{bad}} / {{all}} failing",
+    "allOk": "All healthy",
+    "ok": "Healthy",
+    "problem": "Problem",
+    "mode": {
+      "A": "asks first",
+      "B": "sells first"
+    },
+    "alert": {
+      "UNREACHABLE": "Not answering probes",
+      "MISSED_BOOKINGS": "Some bookings never reached us",
+      "SILENT": "No events for longer than usual",
+      "PUSH_FAILING": "Inventory updates aren't arriving"
+    },
+    "openedAgo": "opened {{duration}} ago",
+    "missing": "Bookings we don't have: {{list}}",
+    "last": "Last event {{event}} · last update {{push}}"
+  },
+  "timeline": {
+    "title": "Timeline",
+    "cleaningEnds": "cleaning ends {{time}}",
+    "upgraded": "upgrade: given a room above the sold type",
+    "upgradeLegend": "↑ upgrade"
+  }
+}

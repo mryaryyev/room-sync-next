@@ -30,6 +30,9 @@ npm run codegen        # regenerate graphql/generated/ (CI runs codegen --check)
 - Apollo 4: hooks come from `@apollo/client/react`, links from `@apollo/client/link/...`; `ApolloLink.split` (standalone `split` is deprecated).
 - Status colors only in `lib/status.ts` (`Record<RoomStatus, …>` makes a new schema value a type error).
 - Times are shown in the property's time zone (`lib/time.ts`), never the browser's.
+- Screen text only in `public/locales/{ko,tr,en}/common.json` (Korean is the default, no URL prefix; `/tr`, `/en`). `lib/i18n.test.ts` fails when a language misses a key or a `{{placeholder}}`.
+- Components read text through `useWords()`; pure functions (`tileText`, `labels`, `lib/time`) take `Words` as a parameter, so tests stay DOM-free (`wordsFor(locale)` in `lib/testWords.ts`).
+- Every page exports `getStaticProps = withTranslations`; without it the page renders translation keys.
 - Each section handles its own loading/error through `SectionCard`; no global error popups.
 - No horizontal page overflow at 375 px: wide content (the timeline) scrolls inside its own box.
 
@@ -37,5 +40,7 @@ npm run codegen        # regenerate graphql/generated/ (CI runs codegen --check)
 
 - `NEXT_PUBLIC_*` is inlined at build time and only when written literally (`process.env.NEXT_PUBLIC_X`).
 - Rewrites (`API_URL`) are fixed at build/start time, not per request.
+- `i18nConfig` (`lib/i18n.ts`) is passed to `appWithTranslation` and `serverSideTranslations` explicitly; there is no `next-i18next.config.js`.
+- With locale routing the `/graphql` rewrite also answers `/tr/graphql`; adding `locale: false` to it breaks `/graphql` (404).
 - Query hooks take `pollInterval` from `usePollInterval()`: 0 while live, 10 s in fallback.
 - Live refetch uses query names (`Rooms`, `Timeline`, `Conflicts`); renaming an operation needs `features/live/useLiveRefetch.ts` updated.

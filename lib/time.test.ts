@@ -7,6 +7,11 @@ import {
   startOfLocalDay,
   zoneOffsetMs,
 } from './time';
+import { wordsFor } from './testWords';
+
+const ko = wordsFor('ko');
+const tr = wordsFor('tr');
+const en = wordsFor('en');
 
 describe('property time zone', () => {
   it('knows Seoul is 9 hours ahead of UTC', () => {
@@ -41,22 +46,30 @@ describe('desk wording', () => {
   const MIN = 60_000;
 
   it('writes a duration in minutes, hours and days, cut to whole minutes', () => {
-    expect(formatDuration(45 * MIN + 59_000)).toBe('45 dk');
-    expect(formatDuration(3 * 60 * MIN)).toBe('3 sa');
-    expect(formatDuration(195 * MIN)).toBe('3 sa 15 dk');
-    expect(formatDuration(2 * 1440 * MIN)).toBe('2 gün');
-    expect(formatDuration((2 * 1440 + 5 * 60 + 30) * MIN)).toBe('2 gün 5 sa');
+    expect(formatDuration(45 * MIN + 59_000, tr)).toBe('45 dk');
+    expect(formatDuration(3 * 60 * MIN, tr)).toBe('3 sa');
+    expect(formatDuration(195 * MIN, tr)).toBe('3 sa 15 dk');
+    expect(formatDuration(2 * 1440 * MIN, tr)).toBe('2 gün');
+    expect(formatDuration((2 * 1440 + 5 * 60 + 30) * MIN, tr)).toBe('2 gün 5 sa');
+  });
+
+  it('writes the same duration in every language', () => {
+    expect(formatDuration(195 * MIN, ko)).toBe('3시간 15분');
+    expect(formatDuration(195 * MIN, en)).toBe('3 h 15 min');
+    expect(formatDuration((2 * 1440 + 5 * 60) * MIN, ko)).toBe('2일 5시간');
   });
 
   it('never shows a negative duration (a status that just ended)', () => {
-    expect(formatDuration(-5 * MIN)).toBe('0 dk');
+    expect(formatDuration(-5 * MIN, ko)).toBe('0분');
   });
 
   it('names today and tomorrow in the property zone', () => {
     // 21:15 on Dec 4 in Seoul.
     const now = new Date('2026-12-04T12:15:00Z');
-    expect(dayLabel('2026-12-04T14:59:00Z', now, 'Asia/Seoul')).toBe('Bugün');
-    expect(dayLabel('2026-12-04T15:00:00Z', now, 'Asia/Seoul')).toBe('Yarın');
-    expect(dayLabel('2026-12-06T15:00:00Z', now, 'Asia/Seoul')).toBe('7 Ara Pzt');
+    expect(dayLabel('2026-12-04T14:59:00Z', now, 'Asia/Seoul', ko)).toBe('오늘');
+    expect(dayLabel('2026-12-04T15:00:00Z', now, 'Asia/Seoul', ko)).toBe('내일');
+    expect(dayLabel('2026-12-04T15:00:00Z', now, 'Asia/Seoul', tr)).toBe('Yarın');
+    expect(dayLabel('2026-12-06T15:00:00Z', now, 'Asia/Seoul', ko)).toBe('12월 7일 (월)');
+    expect(dayLabel('2026-12-06T15:00:00Z', now, 'Asia/Seoul', tr)).toBe('7 Ara Pzt');
   });
 });

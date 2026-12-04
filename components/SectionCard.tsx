@@ -4,6 +4,7 @@ import Paper from '@mui/material/Paper';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { useWords } from '@/lib/useWords';
 
 interface Props {
   /** Anchor for the summary strip's links (#rooms, #conflicts …). */
@@ -34,6 +35,7 @@ export function SectionCard({
   hasData,
   children,
 }: Props) {
+  const { t } = useWords();
   return (
     <Paper
       id={id}
@@ -64,7 +66,7 @@ export function SectionCard({
       )}
       {error && (
         <Alert severity={hasData ? 'warning' : 'error'} sx={{ mb: hasData ? 1.5 : 0 }}>
-          {hasData ? 'Son yenileme başarısız; eski veri gösteriliyor.' : 'Veri alınamadı.'}
+          {hasData ? t('section.staleData') : t('section.noData')}
         </Alert>
       )}
       {!hasData && loading && <Skeleton variant="rounded" height={120} />}
