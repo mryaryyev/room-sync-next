@@ -3,14 +3,14 @@ import { wordsFor } from '@/lib/testWords';
 import { productLabel, reasonLabel, resolutionLabel } from './labels';
 
 const ko = wordsFor('ko');
-const tr = wordsFor('tr');
+const en = wordsFor('en');
 
 describe('conflict labels', () => {
   it('writes the API codes in desk words', () => {
     expect(productLabel('OVERNIGHT', ko)).toBe('숙박');
-    expect(productLabel('HOURLY', tr)).toBe('Saatlik');
+    expect(productLabel('HOURLY', en)).toBe('Hourly');
     expect(reasonLabel('NO_ROOM', ko)).toBe('객실 없음');
-    expect(resolutionLabel('ASSIGNED', tr)).toBe('Odaya yerleşti');
+    expect(resolutionLabel('ASSIGNED', en)).toBe('Got a room');
     expect(resolutionLabel('CANCELLED', ko)).toBe('취소됨');
   });
 

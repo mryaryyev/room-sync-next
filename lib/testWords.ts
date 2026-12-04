@@ -1,10 +1,9 @@
 import i18next from 'i18next';
 import en from '@/public/locales/en/common.json';
 import ko from '@/public/locales/ko/common.json';
-import tr from '@/public/locales/tr/common.json';
 import { intlLocale, type Locale, type Words } from './i18n';
 
-export const RESOURCES = { ko, tr, en } as const;
+export const RESOURCES = { ko, en } as const;
 
 /** For unit tests: the real translation files, without React or Next. */
 export function wordsFor(locale: Locale): Words {

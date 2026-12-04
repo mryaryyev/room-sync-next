@@ -14,7 +14,7 @@ import {
 
 // MUI's styles are collected during the server render and put in <head>, so the first paint is
 // already styled and the browser does not re-insert them in a different order.
-// <Html> gets lang="ko" / "tr" / "en" from Next's locale routing.
+// <Html> gets lang="ko" / "en" from Next's locale routing.
 export default function Document(props: DocumentProps & DocumentHeadTagsProps) {
   return (
     <Html>

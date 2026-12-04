@@ -11,7 +11,6 @@ import {
 import { wordsFor } from './testWords';
 
 const ko = wordsFor('ko');
-const tr = wordsFor('tr');
 const en = wordsFor('en');
 
 describe('property time zone', () => {
@@ -47,11 +46,11 @@ describe('desk wording', () => {
   const MIN = 60_000;
 
   it('writes a duration in minutes, hours and days, cut to whole minutes', () => {
-    expect(formatDuration(45 * MIN + 59_000, tr)).toBe('45 dk');
-    expect(formatDuration(3 * 60 * MIN, tr)).toBe('3 sa');
-    expect(formatDuration(195 * MIN, tr)).toBe('3 sa 15 dk');
-    expect(formatDuration(2 * 1440 * MIN, tr)).toBe('2 gün');
-    expect(formatDuration((2 * 1440 + 5 * 60 + 30) * MIN, tr)).toBe('2 gün 5 sa');
+    expect(formatDuration(45 * MIN + 59_000, en)).toBe('45 min');
+    expect(formatDuration(3 * 60 * MIN, en)).toBe('3 h');
+    expect(formatDuration(195 * MIN, en)).toBe('3 h 15 min');
+    expect(formatDuration(2 * 1440 * MIN, en)).toBe('2 d');
+    expect(formatDuration((2 * 1440 + 5 * 60 + 30) * MIN, en)).toBe('2 d 5 h');
   });
 
   it('writes the same duration in every language', () => {
@@ -69,9 +68,9 @@ describe('desk wording', () => {
     const now = new Date('2026-12-04T12:15:00Z');
     expect(dayLabel('2026-12-04T14:59:00Z', now, 'Asia/Seoul', ko)).toBe('오늘');
     expect(dayLabel('2026-12-04T15:00:00Z', now, 'Asia/Seoul', ko)).toBe('내일');
-    expect(dayLabel('2026-12-04T15:00:00Z', now, 'Asia/Seoul', tr)).toBe('Yarın');
+    expect(dayLabel('2026-12-04T15:00:00Z', now, 'Asia/Seoul', en)).toBe('Tomorrow');
     expect(dayLabel('2026-12-06T15:00:00Z', now, 'Asia/Seoul', ko)).toBe('12월 7일 (월)');
-    expect(dayLabel('2026-12-06T15:00:00Z', now, 'Asia/Seoul', tr)).toBe('7 Ara Pzt');
+    expect(dayLabel('2026-12-06T15:00:00Z', now, 'Asia/Seoul', en)).toBe('Mon, Dec 7');
   });
 });
 
