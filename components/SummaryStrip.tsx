@@ -11,8 +11,6 @@ import { useWords } from '@/lib/useWords';
 interface Tile {
   label: string;
   value: string;
-  /** Section the tile opens. */
-  href: string;
   tone?: 'warning' | 'error';
   /** Colors of a room status, so the counts match the room cards below (green free, blue taken). */
   status?: 'FOR_SALE' | 'OVERNIGHT';
@@ -37,13 +35,11 @@ export function SummaryStrip({ propertyId }: { propertyId: string }) {
     {
       label: t('summary.forSale'),
       value: count((s) => s === 'FOR_SALE'),
-      href: '#rooms',
       status: 'FOR_SALE',
     },
     {
       label: t('summary.occupied'),
       value: count((s) => s === 'OVERNIGHT' || s === 'HOURLY'),
-      href: '#rooms',
       status: 'OVERNIGHT',
     },
     {
@@ -54,20 +50,18 @@ export function SummaryStrip({ propertyId }: { propertyId: string }) {
         : openConflicts >= config.conflictLimit
           ? `${config.conflictLimit}+`
           : String(openConflicts),
-      href: '#conflicts',
       tone: openConflicts > 0 ? 'warning' : undefined,
     },
     {
       label: t('summary.badChannels'),
       value: channels ? `${badChannels} / ${channels.length}` : '–',
-      href: '#channels',
       tone: badChannels > 0 ? 'error' : undefined,
     },
   ];
 
   return (
     <Box
-      component="nav"
+      component="section"
       aria-label={t('summary.label')}
       sx={{
         display: 'grid',
@@ -78,15 +72,12 @@ export function SummaryStrip({ propertyId }: { propertyId: string }) {
       {tiles.map((tile) => (
         <Box
           key={tile.label}
-          component="a"
-          href={tile.href}
           sx={(theme) => ({
             display: 'block',
             px: 1.5,
             py: 1.25,
             textAlign: 'center',
             borderRadius: 1,
-            textDecoration: 'none',
             color: tile.tone
               ? `${tile.tone}.dark`
               : tile.status
@@ -97,12 +88,16 @@ export function SummaryStrip({ propertyId }: { propertyId: string }) {
               : tile.status
                 ? statusStyle(tile.status).tint
                 : alpha(theme.palette.text.primary, 0.05),
-            '&:hover': { outline: '1px solid', outlineColor: 'divider' },
           })}
         >
           <Typography
             component="p"
-            sx={{ color: 'inherit', opacity: 0.85, fontSize: { xs: '0.85rem', sm: '0.95rem' } }}
+            sx={{
+              color: 'inherit',
+              opacity: 0.85,
+              fontWeight: 700,
+              fontSize: { xs: '0.85rem', sm: '0.95rem' },
+            }}
           >
             {tile.label}
           </Typography>

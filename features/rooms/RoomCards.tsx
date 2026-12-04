@@ -51,18 +51,18 @@ export function RoomCards({ propertyId, timeZone, now }: Props) {
           (width + GAP) / (TILE_MIN + GAP),
         );
 
-  const counts = new Map<RoomStatus, number>();
-  for (const room of rooms) counts.set(room.status, (counts.get(room.status) ?? 0) + 1);
+  // A colour key for the statuses on screen; the counts are in the summary and the type headers.
+  const present = new Set(rooms.map((room) => room.status));
 
   const legend = (
     <Stack direction="row" sx={{ gap: 1.5, flexWrap: 'wrap' }}>
       {(Object.keys(STATUS_STYLES) as RoomStatus[])
-        .filter((status) => counts.has(status))
+        .filter((status) => present.has(status))
         .map((status) => (
           <Stack key={status} direction="row" sx={{ alignItems: 'center', gap: 0.5 }}>
             <LegendTile status={status} />
-            <Typography sx={{ fontSize: '0.875rem' }}>
-              {t(`status.${status}`)} {counts.get(status)}
+            <Typography sx={{ fontSize: '0.875rem', fontWeight: 600 }}>
+              {t(`status.${status}`)}
             </Typography>
           </Stack>
         ))}
