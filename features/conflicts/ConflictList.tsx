@@ -1,81 +1,168 @@
 import { useState } from 'react';
+import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
 import Stack from '@mui/material/Stack';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { SectionCard } from '@/components/SectionCard';
-import { formatDateTime } from '@/lib/time';
+import { config } from '@/lib/config';
+import { dayLabel, formatTime } from '@/lib/time';
+import { productLabel, reasonLabel, resolutionLabel } from './labels';
 import { useConflicts } from './useConflicts';
 
 interface Props {
   propertyId: string;
   timeZone: string;
+  now: Date;
 }
 
-/** Sales that got no room (room-sync records them instead of overbooking a room). */
-export function ConflictList({ propertyId, timeZone }: Props) {
-  const [open, setOpen] = useState(true);
-  const { data, loading, error } = useConflicts(propertyId, open);
-  const conflicts = data?.conflicts ?? [];
+type Conflict = NonNullable<ReturnType<typeof useConflicts>['data']>['conflicts'][number];
 
-  const filter = (
+/** "12" or "50+": the list query is capped, so past the cap the exact number is unknown. */
+const countLabel = (list: unknown[] | undefined) =>
+  list === undefined
+    ? ''
+    : list.length >= config.conflictLimit
+      ? `${config.conflictLimit}+`
+      : `${list.length}`;
+
+/** Sales that got no room (room-sync records them instead of overbooking a room). */
+export function ConflictList({ propertyId, timeZone, now }: Props) {
+  const [open, setOpen] = useState(true);
+  const [channel, setChannel] = useState<string | null>(null);
+  // Both lists are asked for so each tab can show its count; the live refetch updates both.
+  const openQuery = useConflicts(propertyId, true);
+  const resolvedQuery = useConflicts(propertyId, false);
+  const { data, loading, error } = open ? openQuery : resolvedQuery;
+  const all = data?.conflicts ?? [];
+
+  const channels = [...new Set(all.map((c) => c.booking.channel))].sort();
+  const shown = all.filter((c) => channel === null || c.booking.channel === channel);
+
+  const tabs = (
     <ToggleButtonGroup
       size="small"
       exclusive
       value={open ? 'open' : 'resolved'}
-      onChange={(_, value: 'open' | 'resolved' | null) => value && setOpen(value === 'open')}
-      aria-label="Çakışma filtresi"
+      onChange={(_, value: 'open' | 'resolved' | null) => {
+        if (!value) return;
+        setOpen(value === 'open');
+        setChannel(null);
+      }}
+      aria-label="Çakışma durumu"
     >
-      <ToggleButton value="open">Açık</ToggleButton>
-      <ToggleButton value="resolved">Çözülen</ToggleButton>
+      <ToggleButton value="open">Açık {countLabel(openQuery.data?.conflicts)}</ToggleButton>
+      <ToggleButton value="resolved">
+        Çözülen {countLabel(resolvedQuery.data?.conflicts)}
+      </ToggleButton>
     </ToggleButtonGroup>
   );
 
+  // Open ones by arrival (what to handle first); resolved ones newest decision first.
+  const at = (c: Conflict) => (open ? c.start : (c.resolvedAt ?? c.detectedAt));
+  const ordered = [...shown].sort((x, y) =>
+    open ? at(x).localeCompare(at(y)) : at(y).localeCompare(at(x)),
+  );
+  const groups: { day: string; items: Conflict[] }[] = [];
+  for (const c of ordered) {
+    const day = dayLabel(at(c), now, timeZone);
+    const last = groups.at(-1);
+    if (last?.day === day) last.items.push(c);
+    else groups.push({ day, items: [c] });
+  }
+
   return (
     <SectionCard
+      id="conflicts"
       title="Çakışmalar"
-      action={filter}
+      subtitle="Kanalın sattığı ama oda bulunamayan rezervasyonlar. Taşıma, upgrade ya da iptal kararı bekliyor."
+      action={tabs}
       loading={loading}
       error={error}
       hasData={!!data}
     >
-      {conflicts.length === 0 ? (
+      {channels.length > 1 && (
+        <Stack
+          direction="row"
+          sx={{ gap: 0.5, flexWrap: 'wrap', mb: 1.5 }}
+          aria-label="Kanal filtresi"
+        >
+          {[null, ...channels].map((code) => (
+            <Chip
+              key={code ?? 'all'}
+              size="small"
+              label={code ?? 'Tümü'}
+              color={channel === code ? 'primary' : 'default'}
+              variant={channel === code ? 'filled' : 'outlined'}
+              onClick={() => setChannel(code)}
+            />
+          ))}
+        </Stack>
+      )}
+      {shown.length === 0 ? (
         <Typography variant="body2" color="text.secondary">
           {open ? 'Açık çakışma yok.' : 'Çözülen çakışma yok.'}
         </Typography>
       ) : (
-        <Stack divider={<Divider flexItem />} sx={{ gap: 1 }}>
-          {conflicts.map((c) => (
-            <Stack key={c.id} sx={{ gap: 0.25, minWidth: 0 }}>
-              <Stack
-                direction="row"
-                sx={{ justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}
-              >
-                <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
-                  {c.booking.channel} · {c.booking.externalId}
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {formatDateTime(c.detectedAt, timeZone)}
-                </Typography>
-              </Stack>
-              <Typography variant="body2">
-                {c.roomType} · {c.product} · {formatDateTime(c.start, timeZone)} →{' '}
-                {formatDateTime(c.end, timeZone)}
-              </Typography>
+        <Stack sx={{ gap: 2 }}>
+          {groups.map((group) => (
+            <Stack key={group.day} sx={{ gap: 1 }}>
               <Typography
-                variant="caption"
+                variant="overline"
+                component="h3"
                 color="text.secondary"
-                sx={{ overflowWrap: 'anywhere' }}
+                sx={{ lineHeight: 1.5 }}
               >
-                {c.reason}
-                {c.resolvedAt &&
-                  ` · çözüldü ${formatDateTime(c.resolvedAt, timeZone)}${c.resolution ? ` (${c.resolution})` : ''}`}
+                {group.day} · {group.items.length}
               </Typography>
+              <Stack divider={<Divider flexItem />} sx={{ gap: 1 }}>
+                {group.items.map((c) => (
+                  <ConflictRow key={c.id} conflict={c} timeZone={timeZone} now={now} />
+                ))}
+              </Stack>
             </Stack>
           ))}
         </Stack>
       )}
     </SectionCard>
+  );
+}
+
+function ConflictRow({
+  conflict: c,
+  timeZone,
+  now,
+}: {
+  conflict: Conflict;
+  timeZone: string;
+  now: Date;
+}) {
+  const startDay = dayLabel(c.start, now, timeZone);
+  const endDay = dayLabel(c.end, now, timeZone);
+  const end =
+    endDay === startDay
+      ? formatTime(c.end, timeZone)
+      : `${endDay.toLocaleLowerCase('tr')} ${formatTime(c.end, timeZone)}`;
+  return (
+    <Stack sx={{ gap: 0.25, minWidth: 0 }}>
+      <Stack
+        direction="row"
+        sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}
+      >
+        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+          {c.roomType} · {productLabel(c.product)}
+        </Typography>
+        <Chip
+          size="small"
+          variant="outlined"
+          color={c.resolvedAt ? 'default' : 'warning'}
+          label={c.resolvedAt ? resolutionLabel(c.resolution) : reasonLabel(c.reason)}
+        />
+      </Stack>
+      <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+        {formatTime(c.start, timeZone)} → {end} · {c.booking.channel} #{c.booking.externalId}
+      </Typography>
+    </Stack>
   );
 }

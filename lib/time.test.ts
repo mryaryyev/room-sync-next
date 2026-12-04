@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { addLocalDays, formatTime, startOfLocalDay, zoneOffsetMs } from './time';
+import {
+  addLocalDays,
+  dayLabel,
+  formatDuration,
+  formatTime,
+  startOfLocalDay,
+  zoneOffsetMs,
+} from './time';
 
 describe('property time zone', () => {
   it('knows Seoul is 9 hours ahead of UTC', () => {
@@ -27,5 +34,29 @@ describe('property time zone', () => {
 
   it('shows clock times in the property zone', () => {
     expect(formatTime('2026-12-07T05:00:00Z', 'Asia/Seoul')).toBe('14:00');
+  });
+});
+
+describe('desk wording', () => {
+  const MIN = 60_000;
+
+  it('writes a duration in minutes, hours and days, cut to whole minutes', () => {
+    expect(formatDuration(45 * MIN + 59_000)).toBe('45 dk');
+    expect(formatDuration(3 * 60 * MIN)).toBe('3 sa');
+    expect(formatDuration(195 * MIN)).toBe('3 sa 15 dk');
+    expect(formatDuration(2 * 1440 * MIN)).toBe('2 gün');
+    expect(formatDuration((2 * 1440 + 5 * 60 + 30) * MIN)).toBe('2 gün 5 sa');
+  });
+
+  it('never shows a negative duration (a status that just ended)', () => {
+    expect(formatDuration(-5 * MIN)).toBe('0 dk');
+  });
+
+  it('names today and tomorrow in the property zone', () => {
+    // 21:15 on Dec 4 in Seoul.
+    const now = new Date('2026-12-04T12:15:00Z');
+    expect(dayLabel('2026-12-04T14:59:00Z', now, 'Asia/Seoul')).toBe('Bugün');
+    expect(dayLabel('2026-12-04T15:00:00Z', now, 'Asia/Seoul')).toBe('Yarın');
+    expect(dayLabel('2026-12-06T15:00:00Z', now, 'Asia/Seoul')).toBe('7 Ara Pzt');
   });
 });

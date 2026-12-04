@@ -73,8 +73,8 @@ export function Timeline({ propertyId, timeZone, from, to, days, now }: Props) {
         borderLeft: '1px solid',
         borderColor:
           t.left === 0 || days.some((d) => d.getTime() === t.at.getTime())
-            ? 'grey.500'
-            : 'grey.200',
+            ? 'grey.400'
+            : 'grey.100',
       }}
     />
   ));
@@ -131,10 +131,46 @@ export function Timeline({ propertyId, timeZone, from, to, days, now }: Props) {
               </Typography>
             ))}
             {nowLine}
+            {nowAt !== null && (
+              <Typography
+                variant="caption"
+                sx={{
+                  position: 'absolute',
+                  top: 2,
+                  left: `${nowAt}%`,
+                  transform: 'translateX(-50%)',
+                  px: 0.5,
+                  borderRadius: 0.5,
+                  bgcolor: 'error.main',
+                  color: 'error.contrastText',
+                  fontWeight: 700,
+                  lineHeight: 1.5,
+                  zIndex: 4,
+                }}
+              >
+                {formatTime(now, timeZone)}
+              </Typography>
+            )}
           </Box>
 
-          {data?.timeline.map((room) => (
+          {data?.timeline.map((room, i, all) => (
             <Box key={room.roomId} sx={{ display: 'contents' }}>
+              {/* A header row where the room type changes; rows come in the owner's order. */}
+              {all[i - 1]?.roomType !== room.roomType && (
+                <>
+                  <Box sx={{ ...stickyCell, px: 1, py: 0.25, bgcolor: 'grey.50' }}>
+                    <Typography
+                      variant="overline"
+                      color="text.secondary"
+                      noWrap
+                      sx={{ lineHeight: 1.6 }}
+                    >
+                      {room.roomType}
+                    </Typography>
+                  </Box>
+                  <Box sx={{ bgcolor: 'grey.50', borderBottom: 1, borderColor: 'divider' }} />
+                </>
+              )}
               <Box
                 sx={{
                   ...stickyCell,
@@ -147,9 +183,6 @@ export function Timeline({ propertyId, timeZone, from, to, days, now }: Props) {
               >
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>
                   {room.number}
-                </Typography>
-                <Typography variant="caption" color="text.secondary" noWrap>
-                  {room.roomType}
                 </Typography>
               </Box>
               <Box

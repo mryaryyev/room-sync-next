@@ -20,7 +20,7 @@ npm run codegen        # regenerate graphql/generated/ (CI runs codegen --check)
 
 - `pages/` routes only. Every file there is a URL: never put components or tests in it.
 - `features/<section>/` component + `use<Section>.ts` (query, polling) + section logic + `*.test.ts`.
-- `components/` UI shared by two or more sections; `lib/` plain functions shared by two or more.
+- `components/` UI shared by two or more sections (`AppShell` = header, page tabs, property choice); `lib/` plain functions and small hooks (`useNow`) shared by two or more.
 - `apollo/client.ts` split link (WebSocket only in the browser); `apollo/connection.ts` connection state (`makeVar`).
 
 ## Rules

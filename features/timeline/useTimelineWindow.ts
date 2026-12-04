@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { addLocalDays, startOfLocalDay } from '@/lib/time';
+import { useNow } from '@/lib/useNow';
 
 /**
  * Today and tomorrow in the property's zone, plus a clock for the "now" line that ticks each
@@ -7,11 +8,7 @@ import { addLocalDays, startOfLocalDay } from '@/lib/time';
  * keeps the same variables (and cache entry) all day.
  */
 export function useTimelineWindow(timeZone: string) {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(id);
-  }, []);
+  const now = useNow();
 
   const todayMs = startOfLocalDay(now, timeZone).getTime();
   const range = useMemo(() => {
