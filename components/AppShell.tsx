@@ -6,10 +6,12 @@ import Alert from '@mui/material/Alert';
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
+import Paper from '@mui/material/Paper';
 import NativeSelect from '@mui/material/NativeSelect';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { alpha } from '@mui/material/styles';
 import { LocalClock } from '@/components/LocalClock';
 import { ConnectionBadge } from '@/features/live/ConnectionBadge';
 import { useLiveRefetch } from '@/features/live/useLiveRefetch';
@@ -62,89 +64,104 @@ export function AppShell({ children }: Props) {
           {[page && t(page.key), property?.name, 'room-sync'].filter(Boolean).join(' · ')}
         </title>
       </Head>
+      {/* The bar itself has the page color, so cards scrolling under it stay hidden; the white
+          header inside has the same width and padding as the cards below. */}
       <AppBar
         position="sticky"
         color="inherit"
         elevation={0}
-        sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}
+        sx={{ bgcolor: 'background.default' }}
       >
-        <LanguageSwitch />
-        <Stack sx={{ alignItems: 'center', gap: 0.75, px: 1.5, pt: 1.5, pb: 1.25 }}>
-          {/* A motel usually has one property: then its name is the title, no selector. */}
-          {properties.length > 1 ? (
-            <PropertySelect properties={properties} value={property?.id} onChange={select} />
-          ) : (
-            <Typography
-              component="h1"
-              noWrap
-              sx={{
-                fontSize: { xs: '1.35rem', sm: '1.6rem' },
-                fontWeight: 700,
-                lineHeight: 1.2,
-                // Room for the language switch on both sides, so a long name never runs under it.
-                // On a phone the switch is a small select, so the name keeps most of the row.
-                maxWidth: { xs: 'calc(100% - 128px)', sm: 'calc(100% - 240px)' },
-              }}
-            >
-              {property?.name ?? 'room-sync'}
-            </Typography>
-          )}
-          <Stack
-            direction="row"
-            sx={{ alignItems: 'center', gap: 0.75, color: 'text.secondary', fontSize: '0.9rem' }}
-          >
-            {property && (
-              <>
-                <LocalClock timeZone={property.timezone} />
-                <span aria-hidden>·</span>
-              </>
-            )}
-            <ConnectionBadge />
-          </Stack>
-          <Box
-            component="nav"
-            aria-label={t('app.nav')}
-            sx={{
-              display: 'flex',
-              gap: 0.5,
-              p: 0.5,
-              mt: 0.5,
-              borderRadius: 999,
-              bgcolor: 'grey.100',
-            }}
-          >
-            {PAGES.map((page) => {
-              const active = router.pathname === page.href;
-              return (
-                <Box
-                  key={page.href}
-                  component={Link}
-                  href={{ pathname: page.href, query: keep }}
-                  aria-current={active ? 'page' : undefined}
+        <Container maxWidth="xl" sx={{ pt: 2, px: { xs: 1.5, sm: 3 } }}>
+          <Paper variant="outlined" sx={{ position: 'relative' }}>
+            <LanguageSwitch />
+            <Stack sx={{ alignItems: 'center', gap: 0.75, px: 1.5, pt: 1.5, pb: 1.25 }}>
+              {/* A motel usually has one property: then its name is the title, no selector. */}
+              {properties.length > 1 ? (
+                <PropertySelect properties={properties} value={property?.id} onChange={select} />
+              ) : (
+                <Typography
+                  component="h1"
+                  noWrap
                   sx={{
-                    px: { xs: 2, sm: 2.5 },
-                    py: 0.75,
-                    borderRadius: 999,
-                    fontSize: { xs: '0.95rem', sm: '1rem' },
-                    fontWeight: 600,
-                    whiteSpace: 'nowrap',
-                    textDecoration: 'none',
-                    color: active ? 'primary.contrastText' : 'text.secondary',
-                    bgcolor: active ? 'primary.main' : 'transparent',
-                    '&:hover': { bgcolor: active ? 'primary.main' : 'grey.200' },
-                    '&:focus-visible': {
-                      outline: '2px solid',
-                      outlineColor: 'primary.main',
-                      outlineOffset: 2,
-                    },
+                    fontSize: { xs: '1.35rem', sm: '1.6rem' },
+                    fontWeight: 700,
+                    lineHeight: 1.2,
+                    // Room for the language switch on both sides, so a long name never runs under it.
+                    // On a phone the switch is a small select, so the name keeps most of the row.
+                    maxWidth: { xs: 'calc(100% - 128px)', sm: 'calc(100% - 240px)' },
                   }}
                 >
-                  {t(page.key)}
-                </Box>
-              );
-            })}
-          </Box>
-        </Stack>
+                  {property?.name ?? 'room-sync'}
+                </Typography>
+              )}
+              <Stack
+                direction="row"
+                sx={{
+                  alignItems: 'center',
+                  gap: 0.75,
+                  color: 'text.secondary',
+                  fontSize: '0.95rem',
+                }}
+              >
+                {property && (
+                  <>
+                    <LocalClock timeZone={property.timezone} />
+                    <span aria-hidden>·</span>
+                  </>
+                )}
+                <ConnectionBadge />
+              </Stack>
+              <Box
+                component="nav"
+                aria-label={t('app.nav')}
+                // Two separate pills, not one shared track: each page is its own button.
+                sx={{ display: 'flex', gap: 1.5, mt: 0.5 }}
+              >
+                {PAGES.map((page) => {
+                  const active = router.pathname === page.href;
+                  return (
+                    <Box
+                      key={page.href}
+                      component={Link}
+                      href={{ pathname: page.href, query: keep }}
+                      aria-current={active ? 'page' : undefined}
+                      sx={{
+                        px: { xs: 2, sm: 2.5 },
+                        py: 0.75,
+                        borderRadius: 999,
+                        border: '1px solid',
+                        borderColor: active ? 'primary.main' : 'grey.300',
+                        fontSize: { xs: '0.95rem', sm: '1rem' },
+                        fontWeight: 600,
+                        whiteSpace: 'nowrap',
+                        textDecoration: 'none',
+                        color: active ? 'primary.contrastText' : 'text.secondary',
+                        bgcolor: active ? 'primary.main' : 'grey.200',
+                        transition: 'background-color 120ms, color 120ms, border-color 120ms',
+                        '&:hover': active
+                          ? { bgcolor: 'primary.dark', borderColor: 'primary.dark' }
+                          : {
+                              // A clear tint of the active colour, so the pointer visibly lands.
+                              bgcolor: (theme) => alpha(theme.palette.primary.main, 0.12),
+                              borderColor: 'primary.main',
+                              color: 'primary.main',
+                            },
+                        '&:focus-visible': {
+                          outline: '2px solid',
+                          outlineColor: 'primary.main',
+                          outlineOffset: 2,
+                        },
+                      }}
+                    >
+                      {t(page.key)}
+                    </Box>
+                  );
+                })}
+              </Box>
+            </Stack>
+          </Paper>
+        </Container>
       </AppBar>
       <Container maxWidth="xl" sx={{ py: 2, px: { xs: 1.5, sm: 3 } }}>
         {error && !data && <Alert severity="error">{t('app.propertiesError')}</Alert>}
@@ -157,8 +174,8 @@ export function AppShell({ children }: Props) {
 }
 
 /**
- * KO · TR · EN in the header's corner (a small select on a phone). Switching keeps the page and
- * the chosen property; the language is part of the URL ("/", "/tr", "/en"), so a reload or a
+ * KO · EN in the header's corner (a small select on a phone). Switching keeps the page and
+ * the chosen property; the language is part of the URL ("/", "/en"), so a reload or a
  * shared link keeps it too.
  */
 function LanguageSwitch() {
@@ -169,7 +186,7 @@ function LanguageSwitch() {
     <Box
       component="nav"
       aria-label={t('app.language')}
-      sx={{ position: 'absolute', top: 8, right: { xs: 8, sm: 16 }, zIndex: 1 }}
+      sx={{ position: 'absolute', top: 8, right: 8, zIndex: 1 }}
     >
       <NativeSelect
         disableUnderline
@@ -200,12 +217,16 @@ function LanguageSwitch() {
                 px: 0.75,
                 py: 0.25,
                 borderRadius: 1,
-                fontSize: '0.75rem',
+                fontSize: '0.8rem',
                 fontWeight: 700,
                 textDecoration: 'none',
+                // A light navy tint: clearly chosen, but quieter than the page pills below it.
                 color: active ? 'primary.main' : 'text.secondary',
-                bgcolor: active ? 'grey.100' : 'transparent',
-                '&:hover': { bgcolor: 'grey.100' },
+                bgcolor: (theme) =>
+                  active ? alpha(theme.palette.primary.main, 0.16) : 'transparent',
+                '&:hover': {
+                  bgcolor: (theme) => alpha(theme.palette.primary.main, active ? 0.22 : 0.08),
+                },
               }}
             >
               {locale.toUpperCase()}

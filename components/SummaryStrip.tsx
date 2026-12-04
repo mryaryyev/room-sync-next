@@ -5,6 +5,7 @@ import { useChannelHealth } from '@/features/channel-health/useChannelHealth';
 import { useConflicts } from '@/features/conflicts/useConflicts';
 import { useRooms } from '@/features/rooms/useRooms';
 import { config } from '@/lib/config';
+import { statusStyle } from '@/lib/status';
 import { useWords } from '@/lib/useWords';
 
 interface Tile {
@@ -13,6 +14,8 @@ interface Tile {
   /** Section the tile opens. */
   href: string;
   tone?: 'warning' | 'error';
+  /** Colors of a room status, so the counts match the room cards below (green free, blue taken). */
+  status?: 'FOR_SALE' | 'OVERNIGHT';
 }
 
 /**
@@ -31,11 +34,17 @@ export function SummaryStrip({ propertyId }: { propertyId: string }) {
   const badChannels = channels?.filter((c) => !c.ok).length ?? 0;
 
   const tiles: Tile[] = [
-    { label: t('summary.forSale'), value: count((s) => s === 'FOR_SALE'), href: '#rooms' },
+    {
+      label: t('summary.forSale'),
+      value: count((s) => s === 'FOR_SALE'),
+      href: '#rooms',
+      status: 'FOR_SALE',
+    },
     {
       label: t('summary.occupied'),
       value: count((s) => s === 'OVERNIGHT' || s === 'HOURLY'),
       href: '#rooms',
+      status: 'OVERNIGHT',
     },
     {
       label: t('summary.openConflicts'),
@@ -74,20 +83,30 @@ export function SummaryStrip({ propertyId }: { propertyId: string }) {
           sx={(theme) => ({
             display: 'block',
             px: 1.5,
-            py: 1,
+            py: 1.25,
+            textAlign: 'center',
             borderRadius: 1,
             textDecoration: 'none',
-            color: tile.tone ? `${tile.tone}.dark` : 'text.primary',
+            color: tile.tone
+              ? `${tile.tone}.dark`
+              : tile.status
+                ? statusStyle(tile.status).text
+                : 'text.primary',
             bgcolor: tile.tone
               ? alpha(theme.palette[tile.tone].main, 0.1)
-              : alpha(theme.palette.text.primary, 0.05),
+              : tile.status
+                ? statusStyle(tile.status).tint
+                : alpha(theme.palette.text.primary, 0.05),
             '&:hover': { outline: '1px solid', outlineColor: 'divider' },
           })}
         >
-          <Typography variant="caption" component="p" sx={{ color: 'inherit', opacity: 0.85 }}>
+          <Typography
+            component="p"
+            sx={{ color: 'inherit', opacity: 0.85, fontSize: { xs: '0.85rem', sm: '0.95rem' } }}
+          >
             {tile.label}
           </Typography>
-          <Typography component="p" sx={{ fontSize: '1.4rem', fontWeight: 700, lineHeight: 1.2 }}>
+          <Typography component="p" sx={{ fontSize: '1.75rem', fontWeight: 700, lineHeight: 1.2 }}>
             {tile.value}
           </Typography>
         </Box>
