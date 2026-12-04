@@ -5,6 +5,8 @@ const apiUrl = process.env.API_URL ?? 'http://localhost:3000';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   // Bundled instead of `require`d on the server, so it shares MUI's copy of Emotion there too;
   // otherwise the server renders with another cache ("css-…" classes) than the browser ("mui-…").
   transpilePackages: ['@mui/material-nextjs'],
