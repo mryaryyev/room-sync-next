@@ -46,6 +46,19 @@ describe('status colors', () => {
     }
   });
 
+  it('keeps the colored status word readable on its tile and on white (4.5:1)', () => {
+    for (const status of ALL_STATUSES) {
+      const { text, tint } = statusStyle(status);
+      expect(contrast(text, tint), status).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(text, '#ffffff'), status).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('gives every status its own tile fill', () => {
+    const tints = ALL_STATUSES.map((s) => statusStyle(s).tint);
+    expect(new Set(tints).size).toBe(tints.length);
+  });
+
   it('shows free rooms green and stop-sell red', () => {
     expect(statusStyle('FOR_SALE').bg).toBe('#2e7d32');
     expect(statusStyle('STOP_SELL').bg).toBe('#c62828');

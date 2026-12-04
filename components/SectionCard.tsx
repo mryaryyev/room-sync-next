@@ -6,7 +6,11 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 interface Props {
+  /** Anchor for the summary strip's links (#rooms, #conflicts …). */
+  id?: string;
   title: string;
+  /** One sentence under the title that says what the section is for. */
+  subtitle?: string;
   /** Right side of the header (filters, counts). */
   action?: ReactNode;
   loading: boolean;
@@ -20,16 +24,31 @@ interface Props {
  * Frame of every dashboard section. Each section shows its own loading and error state, so a
  * failing query hides only its own part of the screen.
  */
-export function SectionCard({ title, action, loading, error, hasData, children }: Props) {
+export function SectionCard({
+  id,
+  title,
+  subtitle,
+  action,
+  loading,
+  error,
+  hasData,
+  children,
+}: Props) {
   return (
-    <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, minWidth: 0 }}>
+    <Paper
+      id={id}
+      variant="outlined"
+      component="section"
+      // The sticky header would cover a section opened from the summary strip.
+      sx={{ p: { xs: 1.5, sm: 2 }, minWidth: 0, scrollMarginTop: 150 }}
+    >
       <Stack
         direction="row"
         sx={{
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 1,
-          mb: 1.5,
+          mb: subtitle ? 0.5 : 1.5,
           flexWrap: 'wrap',
         }}
       >
@@ -38,6 +57,11 @@ export function SectionCard({ title, action, loading, error, hasData, children }
         </Typography>
         {action}
       </Stack>
+      {subtitle && (
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+          {subtitle}
+        </Typography>
+      )}
       {error && (
         <Alert severity={hasData ? 'warning' : 'error'} sx={{ mb: hasData ? 1.5 : 0 }}>
           {hasData ? 'Son yenileme başarısız; eski veri gösteriliyor.' : 'Veri alınamadı.'}

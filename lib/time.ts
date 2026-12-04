@@ -80,3 +80,25 @@ export function formatDay(iso: string | Date, timeZone: string): string {
     weekday: 'short',
   }).format(new Date(iso));
 }
+
+const MINUTE_MS = 60_000;
+
+/** "45 dk", "3 sa 15 dk", "2 gün 5 sa": a length of time for the desk, cut to whole minutes. */
+export function formatDuration(ms: number): string {
+  const minutes = Math.max(0, Math.floor(ms / MINUTE_MS));
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor((minutes % 1440) / 60);
+  const mins = minutes % 60;
+  if (days > 0) return hours > 0 ? `${days} gün ${hours} sa` : `${days} gün`;
+  if (hours > 0) return mins > 0 ? `${hours} sa ${mins} dk` : `${hours} sa`;
+  return `${mins} dk`;
+}
+
+/** "Bugün", "Yarın" or "7 Ara Pzt": the local day of `iso` as seen from `now`. */
+export function dayLabel(iso: string | Date, now: Date, timeZone: string): string {
+  const day = startOfLocalDay(new Date(iso), timeZone).getTime();
+  const today = startOfLocalDay(now, timeZone);
+  if (day === today.getTime()) return 'Bugün';
+  if (day === addLocalDays(today, 1, timeZone).getTime()) return 'Yarın';
+  return formatDay(iso, timeZone);
+}
