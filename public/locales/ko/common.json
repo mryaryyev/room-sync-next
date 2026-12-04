@@ -37,7 +37,7 @@
   "rooms": {
     "title": "객실",
     "count": "{{count}}실",
-    "part": "{{label}} {{count}}"
+    "soon": "곧 판매 가능 · {{hours}}시간 이내"
   },
   "tile": {
     "checkIn": "입실 {{time}}",
@@ -69,6 +69,8 @@
     "all": "전체",
     "noneOpen": "미해결 오버부킹이 없습니다.",
     "noneResolved": "해결된 오버부킹이 없습니다.",
+    "more": "더 보기",
+    "less": "접기",
     "product": {
       "OVERNIGHT": "숙박",
       "HOURLY": "대실"
@@ -106,6 +108,9 @@
     "title": "타임라인",
     "cleaningEnds": "청소 종료 {{time}}",
     "upgraded": "업그레이드: 판매된 타입보다 상위 객실 배정",
-    "upgradeLegend": "↑ 업그레이드"
+    "nav": "날짜 이동",
+    "prev": "이전 날",
+    "now": "지금",
+    "next": "다음 날"
   }
 }

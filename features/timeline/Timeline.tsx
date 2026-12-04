@@ -1,4 +1,6 @@
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import ButtonGroup from '@mui/material/ButtonGroup';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { SectionCard } from '@/components/SectionCard';
@@ -7,6 +9,7 @@ import { bookingLabel } from '@/lib/bookingLabel';
 import { formatDay, formatTime, localHour } from '@/lib/time';
 import { useWords } from '@/lib/useWords';
 import { type LineWeight, boxFor, lineWeight, pointFor, ticks } from './geometry';
+import { MAX_DAYS_AWAY } from './timelineWindow';
 import { useTimeline } from './useTimeline';
 
 interface Props {
@@ -20,10 +23,13 @@ interface Props {
   fetchFrom: Date;
   fetchTo: Date;
   now: Date;
+  /** null: the live view around "now"; a number: the chosen day, counted from today. */
+  day: number | null;
+  onDay: (day: number | null) => void;
 }
 
 const LABEL_WIDTH = 104;
-const ROW_HEIGHT = 34;
+const ROW_HEIGHT = 38;
 const TICK_HOURS = 1;
 
 const LINE_COLOR: Record<LineWeight, string> = {
@@ -37,7 +43,18 @@ const LINE_COLOR: Record<LineWeight, string> = {
  * The grid has a minimum width and scrolls inside its own box, so a phone screen never scrolls
  * sideways as a whole; the room column stays in place while scrolling.
  */
-export function Timeline({ propertyId, timeZone, from, to, days, fetchFrom, fetchTo, now }: Props) {
+export function Timeline({
+  propertyId,
+  timeZone,
+  from,
+  to,
+  days,
+  fetchFrom,
+  fetchTo,
+  now,
+  day,
+  onDay,
+}: Props) {
   const { data, loading, error } = useTimeline(propertyId, fetchFrom, fetchTo);
   const { t, intl } = useWords();
   const gridLines = ticks(from, to, TICK_HOURS).map((tick) => {
@@ -99,7 +116,12 @@ export function Timeline({ propertyId, timeZone, from, to, days, fetchFrom, fetc
   return (
     <SectionCard
       title={t('timeline.title')}
-      action={<Legend />}
+      action={
+        <Stack direction="row" sx={{ gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
+          <DayNav day={day} onDay={onDay} />
+          <Legend />
+        </Stack>
+      }
       loading={loading}
       error={error}
       hasData={hasData}
@@ -113,8 +135,9 @@ export function Timeline({ propertyId, timeZone, from, to, days, fetchFrom, fetc
           }}
         >
           {/* Header: day names and hours */}
-          <Box sx={stickyCell} />
-          <Box sx={{ position: 'relative', height: 44, borderBottom: 1, borderColor: 'divider' }}>
+          {/* Above the "now" time (4), which would otherwise slide over it while scrolling. */}
+          <Box sx={{ ...stickyCell, zIndex: 5 }} />
+          <Box sx={{ position: 'relative', height: 48, borderBottom: 1, borderColor: 'divider' }}>
             {/* Each day's name sits in a box as wide as the day and sticks to the left edge
                 while the timeline scrolls, so a phone opened at "now" still shows the day. */}
             {days.map((day, i) => {
@@ -140,6 +163,7 @@ export function Timeline({ propertyId, timeZone, from, to, days, fetchFrom, fetc
                         display: 'inline-block',
                         ml: '4px',
                         px: 0.5,
+                        fontSize: '0.9rem',
                         fontWeight: 700,
                         // Sits on the hour lines, so it gets its own background.
                         bgcolor: 'background.paper',
@@ -151,27 +175,34 @@ export function Timeline({ propertyId, timeZone, from, to, days, fetchFrom, fetc
                 )
               );
             })}
-            {/* Bare hours (0 … 23) fit one per hour; the day above says which day they are.
+            {/* Bare hours (1 … 22, 24) fit one per hour; the day above says which day they are.
+                Midnight reads 24, the end of the day before, as on a front desk clock sheet.
                 Each is centred on its line; the one on the left edge would be cut, so it is left
                 out (the next one says the hour). */}
-            {gridLines.slice(1).map((t) => (
-              <Typography
-                key={t.left}
-                variant="caption"
-                sx={{
-                  position: 'absolute',
-                  bottom: 2,
-                  left: `${t.left}%`,
-                  transform: 'translateX(-50%)',
-                  fontSize: '0.7rem',
-                  lineHeight: 1.4,
-                  color: t.weight === 'hour' ? 'text.disabled' : 'text.primary',
-                  fontWeight: t.weight === 'hour' ? 400 : 700,
-                }}
-              >
-                {t.hour}
-              </Typography>
-            ))}
+            {gridLines.slice(1).map((t, i, shown) =>
+              // 23 would touch the 24 beside it; its line stays, only the number goes.
+              shown[i + 1]?.weight === 'day' ? null : (
+                <Typography
+                  key={t.left}
+                  variant="caption"
+                  sx={{
+                    position: 'absolute',
+                    bottom: 2,
+                    left: `${t.left}%`,
+                    // 24 closes the day before, so it sits just left of the midnight line
+                    // instead of being cut by it.
+                    transform:
+                      t.weight === 'day' ? 'translateX(calc(-100% - 3px))' : 'translateX(-50%)',
+                    fontSize: '0.75rem',
+                    lineHeight: 1.4,
+                    color: t.weight === 'hour' ? 'text.secondary' : 'text.primary',
+                    fontWeight: t.weight === 'hour' ? 400 : 700,
+                  }}
+                >
+                  {t.hour === 0 ? 24 : t.hour}
+                </Typography>
+              ),
+            )}
             {lines}
             {nowLine}
             {/* On the hour row, not the day row: on a phone "now" opens near the left edge,
@@ -206,9 +237,8 @@ export function Timeline({ propertyId, timeZone, from, to, days, fetchFrom, fetc
                   <Box sx={{ ...stickyCell, px: 1, py: 0.25, bgcolor: 'grey.50' }}>
                     <Typography
                       variant="overline"
-                      color="text.secondary"
                       noWrap
-                      sx={{ lineHeight: 1.6 }}
+                      sx={{ lineHeight: 1.6, fontWeight: 700, fontSize: '0.85rem' }}
                     >
                       {room.roomType}
                     </Typography>
@@ -226,9 +256,7 @@ export function Timeline({ propertyId, timeZone, from, to, days, fetchFrom, fetc
                   gap: 0.5,
                 }}
               >
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                  {room.number}
-                </Typography>
+                <Typography sx={{ fontWeight: 700, fontSize: '1rem' }}>{room.number}</Typography>
               </Box>
               <Box
                 sx={{
@@ -276,7 +304,11 @@ export function Timeline({ propertyId, timeZone, from, to, days, fetchFrom, fetc
                           <Typography
                             variant="caption"
                             noWrap
-                            sx={{ px: 0.5, lineHeight: `${ROW_HEIGHT - 10}px` }}
+                            sx={{
+                              px: 0.5,
+                              fontSize: '0.875rem',
+                              lineHeight: `${ROW_HEIGHT - 10}px`,
+                            }}
                           >
                             {segment.upgraded ? '↑ ' : ''}
                             {who}
@@ -329,6 +361,44 @@ function bar(left: number, width: number) {
   } as const;
 }
 
+/**
+ * ◀ · Now · ▶. From the live view, ◀ opens today from midnight (this morning included) and ▶
+ * opens tomorrow; after that each press moves one day.
+ */
+function DayNav({ day, onDay }: { day: number | null; onDay: (day: number | null) => void }) {
+  const { t } = useWords();
+  const prev = day === null ? 0 : day - 1;
+  const next = day === null ? 1 : day + 1;
+  return (
+    <ButtonGroup size="small" variant="outlined" aria-label={t('timeline.nav')}>
+      <Button
+        onClick={() => onDay(prev)}
+        disabled={prev < -MAX_DAYS_AWAY}
+        aria-label={t('timeline.prev')}
+        title={t('timeline.prev')}
+      >
+        ◀
+      </Button>
+      <Button
+        onClick={() => onDay(null)}
+        variant={day === null ? 'contained' : 'outlined'}
+        aria-pressed={day === null}
+        disableElevation
+      >
+        {t('timeline.now')}
+      </Button>
+      <Button
+        onClick={() => onDay(next)}
+        disabled={next > MAX_DAYS_AWAY}
+        aria-label={t('timeline.next')}
+        title={t('timeline.next')}
+      >
+        ▶
+      </Button>
+    </ButtonGroup>
+  );
+}
+
 function Legend() {
   const { t } = useWords();
   const kinds = ['OVERNIGHT', 'HOURLY', 'CLEANING', 'MAINTENANCE', 'STOP_SELL'] as const;
@@ -337,10 +407,9 @@ function Legend() {
       {kinds.map((kind) => (
         <Stack key={kind} direction="row" sx={{ gap: 0.5, alignItems: 'center' }}>
           <Box sx={{ width: 12, height: 12, borderRadius: 0.5, bgcolor: statusStyle(kind).bg }} />
-          <Typography variant="caption">{t(`status.${kind}`)}</Typography>
+          <Typography sx={{ fontSize: '0.875rem' }}>{t(`status.${kind}`)}</Typography>
         </Stack>
       ))}
-      <Typography variant="caption">{t('timeline.upgradeLegend')}</Typography>
     </Stack>
   );
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
 import Stack from '@mui/material/Stack';
@@ -18,6 +19,9 @@ interface Props {
   now: Date;
 }
 
+/** Rows shown before "더 보기": the nearest arrivals, enough to act on without a long page. */
+const FIRST_ROWS = 5;
+
 type Conflict = NonNullable<ReturnType<typeof useConflicts>['data']>['conflicts'][number];
 
 /** "12" or "50+": the list query is capped, so past the cap the exact number is unknown. */
@@ -34,6 +38,7 @@ export function ConflictList({ propertyId, timeZone, now }: Props) {
   const { t } = words;
   const [open, setOpen] = useState(true);
   const [channel, setChannel] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
   // Both lists are asked for so each tab can show its count; the live refetch updates both.
   const openQuery = useConflicts(propertyId, true);
   const resolvedQuery = useConflicts(propertyId, false);
@@ -52,6 +57,7 @@ export function ConflictList({ propertyId, timeZone, now }: Props) {
         if (!value) return;
         setOpen(value === 'open');
         setChannel(null);
+        setExpanded(false);
       }}
       aria-label={t('conflicts.stateLabel')}
     >
@@ -69,13 +75,20 @@ export function ConflictList({ propertyId, timeZone, now }: Props) {
   const ordered = [...shown].sort((x, y) =>
     open ? at(x).localeCompare(at(y)) : at(y).localeCompare(at(x)),
   );
-  const groups: { day: string; items: Conflict[] }[] = [];
+  // Grouped from the whole list, so a day's count stays right while only its first rows show.
+  const allGroups: { day: string; items: Conflict[] }[] = [];
   for (const c of ordered) {
     const day = dayLabel(at(c), now, timeZone, words);
-    const last = groups.at(-1);
+    const last = allGroups.at(-1);
     if (last?.day === day) last.items.push(c);
-    else groups.push({ day, items: [c] });
+    else allGroups.push({ day, items: [c] });
   }
+  let left = expanded ? ordered.length : FIRST_ROWS;
+  const groups = allGroups.flatMap((g) => {
+    const items = g.items.slice(0, left);
+    left -= items.length;
+    return items.length > 0 ? [{ ...g, total: g.items.length, items }] : [];
+  });
 
   return (
     <SectionCard
@@ -100,7 +113,10 @@ export function ConflictList({ propertyId, timeZone, now }: Props) {
               label={code ?? t('conflicts.all')}
               color={channel === code ? 'primary' : 'default'}
               variant={channel === code ? 'filled' : 'outlined'}
-              onClick={() => setChannel(code)}
+              onClick={() => {
+                setChannel(code);
+                setExpanded(false);
+              }}
             />
           ))}
         </Stack>
@@ -119,7 +135,7 @@ export function ConflictList({ propertyId, timeZone, now }: Props) {
                 color="text.secondary"
                 sx={{ lineHeight: 1.5 }}
               >
-                {group.day} · {group.items.length}
+                {group.day} · {group.total}
               </Typography>
               <Stack divider={<Divider flexItem />} sx={{ gap: 1 }}>
                 {group.items.map((c) => (
@@ -128,6 +144,16 @@ export function ConflictList({ propertyId, timeZone, now }: Props) {
               </Stack>
             </Stack>
           ))}
+          {ordered.length > FIRST_ROWS && (
+            <Button
+              size="small"
+              onClick={() => setExpanded((e) => !e)}
+              aria-expanded={expanded}
+              sx={{ alignSelf: 'center', textTransform: 'none', fontWeight: 600 }}
+            >
+              {expanded ? t('conflicts.less') : t('conflicts.more')}
+            </Button>
+          )}
         </Stack>
       )}
     </SectionCard>

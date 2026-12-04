@@ -43,4 +43,17 @@ describe('timelineWindow', () => {
     const w = timelineWindow(new Date('2026-12-04T09:37:00Z'), 'Asia/Kolkata');
     expect(w.from).toEqual(new Date('2026-12-04T07:30:00Z')); // 13:00 local
   });
+
+  it("starts at the chosen day's midnight and still shows 48 hours", () => {
+    const now = new Date('2026-12-04T06:07:00Z'); // 4 Dec 15:07
+    const today = timelineWindow(now, SEOUL, 0);
+    expect(today.from).toEqual(new Date('2026-12-03T15:00:00Z')); // 4 Dec 00:00
+    expect(today.to).toEqual(new Date('2026-12-05T15:00:00Z')); // 6 Dec 00:00
+    expect(today.days).toHaveLength(2);
+
+    const yesterday = timelineWindow(now, SEOUL, -1);
+    expect(yesterday.from).toEqual(new Date('2026-12-02T15:00:00Z')); // 3 Dec 00:00
+    expect(yesterday.fetchFrom).toEqual(yesterday.from);
+    expect(yesterday.to.getTime()).toBeLessThanOrEqual(yesterday.fetchTo.getTime());
+  });
 });

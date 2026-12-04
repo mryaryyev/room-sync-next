@@ -37,7 +37,7 @@
   "rooms": {
     "title": "Rooms",
     "count": "{{count}} rooms",
-    "part": "{{count}} {{label}}"
+    "soon": "Free soon · within {{hours}} h"
   },
   "tile": {
     "checkIn": "Check-in {{time}}",
@@ -69,6 +69,8 @@
     "all": "All",
     "noneOpen": "No open conflicts.",
     "noneResolved": "No resolved conflicts.",
+    "more": "Show more",
+    "less": "Show less",
     "product": {
       "OVERNIGHT": "Overnight",
       "HOURLY": "Hourly"
@@ -106,6 +108,9 @@
     "title": "Timeline",
     "cleaningEnds": "cleaning ends {{time}}",
     "upgraded": "upgrade: given a room above the sold type",
-    "upgradeLegend": "↑ upgrade"
+    "nav": "Day",
+    "prev": "Previous day",
+    "now": "Now",
+    "next": "Next day"
   }
 }

@@ -4,9 +4,14 @@ const HOUR_MS = 3_600_000;
 /** Hours kept behind "now": enough to see a room that just emptied or is being cleaned. */
 export const HOURS_BEHIND = 2;
 export const HOURS_SHOWN = 48;
+/** How far the day buttons go, in days from today, both ways. */
+export const MAX_DAYS_AWAY = 7;
 
 export interface TimelineWindow {
-  /** What is drawn: from a little before "now" to 48 hours on, moving each full hour. */
+  /**
+   * What is drawn, always 48 hours: from a little before "now" (moving each full hour), or from
+   * the midnight of a chosen day.
+   */
   from: Date;
   to: Date;
   /** Start of every local day the drawn range touches, for the day names. */
@@ -26,13 +31,24 @@ function startOfLocalHour(instant: Date, timeZone: string): Date {
   return new Date(Math.floor(local / HOUR_MS) * HOUR_MS - offset);
 }
 
-export function timelineWindow(now: Date, timeZone: string): TimelineWindow {
-  const from = new Date(startOfLocalHour(now, timeZone).getTime() - HOURS_BEHIND * HOUR_MS);
+/**
+ * `day` null: the live view around "now". A number: the 48 hours from that day's midnight, counted
+ * from today (0 today, -1 yesterday, 1 tomorrow).
+ */
+export function timelineWindow(
+  now: Date,
+  timeZone: string,
+  day: number | null = null,
+): TimelineWindow {
+  const from =
+    day === null
+      ? new Date(startOfLocalHour(now, timeZone).getTime() - HOURS_BEHIND * HOUR_MS)
+      : addLocalDays(startOfLocalDay(now, timeZone), day, timeZone);
   const to = new Date(from.getTime() + HOURS_SHOWN * HOUR_MS);
 
   const days: Date[] = [];
-  for (let day = startOfLocalDay(from, timeZone); day < to; day = addLocalDays(day, 1, timeZone)) {
-    days.push(day);
+  for (let d = startOfLocalDay(from, timeZone); d < to; d = addLocalDays(d, 1, timeZone)) {
+    days.push(d);
   }
 
   // `from` lies inside the first day, so three whole days always cover 48 hours after it.
