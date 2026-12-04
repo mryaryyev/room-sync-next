@@ -2,6 +2,8 @@
 
 Front desk dashboard for [room-sync](https://github.com/mryaryyev/room-sync): what every room is doing now, today and tomorrow on a timeline, sales that got no room, and the health of each sales channel. The screen updates itself when a booking arrives.
 
+**Live demo: [room-sync.rovshen.dev](https://room-sync.rovshen.dev)** (read-only, simulated sales channels).
+
 Next.js (Pages Router), Apollo Client 4, MUI 9. The only contract with the backend is room-sync's GraphQL schema.
 
 ## What is on the screen
@@ -17,15 +19,26 @@ The selected property is kept in the URL (`/?property=1`).
 
 ## Live updates
 
-```
-room-sync worker ──Redis──▶ API ──WebSocket (graphql-ws)──▶ inventoryChanged { propertyId changedAt }
-                                                                   │
-                                     refetch Rooms, Timeline, Conflicts (at most once a second)
+```mermaid
+%%{init: {'sequence': {'mirrorActors': false}}}%%
+sequenceDiagram
+    participant W as room-sync worker
+    participant A as room-sync API
+    participant B as Dashboard (Apollo Client)
+    W->>A: changed (Redis)
+    A-->>B: inventoryChanged over WebSocket (no data, only a signal)
+    B->>A: refetch Rooms, Timeline, Conflicts (HTTP, at most once a second)
+    A-->>B: fresh data
+    Note over B: the screen redraws
+    alt WebSocket closed
+        B->>A: poll the queries every 10 s
+        Note over B: badge: Fallback, keeps reconnecting
+    end
 ```
 
 - Apollo `split` sends the subscription over `GraphQLWsLink` and queries over HTTP.
 - The signal carries no data; the client fetches the affected queries again. Bursts of signals are coalesced to one refetch per second.
-- While the WebSocket is closed the queries poll every 10 s and the badge shows **Yedek (10 sn)** instead of **Canlı**. The client keeps reconnecting (1 s, 2 s, 4 s, then every 8 s) and refetches once when it is back, because signals sent in the gap are lost.
+- While the WebSocket is closed the queries poll every 10 s and the badge shows **대체 모드** (Fallback) instead of **실시간** (Live). The client keeps reconnecting (1 s, 2 s, 4 s, then every 8 s) and refetches once when it is back, because signals sent in the gap are lost.
 
 ## Running locally
 
