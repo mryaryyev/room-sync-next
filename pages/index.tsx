@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import { AppShell } from '@/components/AppShell';
+import { withTranslations } from '@/lib/withTranslations';
 import { SummaryStrip } from '@/components/SummaryStrip';
 import { ChannelHealth } from '@/features/channel-health/ChannelHealth';
 import { ConflictList } from '@/features/conflicts/ConflictList';
@@ -36,3 +37,5 @@ function Overview({ propertyId, timeZone }: { propertyId: string; timeZone: stri
     </Stack>
   );
 }
+
+export const getStaticProps = withTranslations;

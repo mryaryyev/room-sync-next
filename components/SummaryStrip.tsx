@@ -5,6 +5,7 @@ import { useChannelHealth } from '@/features/channel-health/useChannelHealth';
 import { useConflicts } from '@/features/conflicts/useConflicts';
 import { useRooms } from '@/features/rooms/useRooms';
 import { config } from '@/lib/config';
+import { useWords } from '@/lib/useWords';
 
 interface Tile {
   label: string;
@@ -19,6 +20,7 @@ interface Tile {
  * variables), so Apollo answers them from the cache and no extra request is made.
  */
 export function SummaryStrip({ propertyId }: { propertyId: string }) {
+  const { t } = useWords();
   const rooms = useRooms(propertyId).data?.rooms;
   const conflicts = useConflicts(propertyId, true).data?.conflicts;
   const channels = useChannelHealth().data?.channelHealth;
@@ -29,10 +31,14 @@ export function SummaryStrip({ propertyId }: { propertyId: string }) {
   const badChannels = channels?.filter((c) => !c.ok).length ?? 0;
 
   const tiles: Tile[] = [
-    { label: 'Satışta', value: count((s) => s === 'FOR_SALE'), href: '#rooms' },
-    { label: 'Dolu', value: count((s) => s === 'OVERNIGHT' || s === 'HOURLY'), href: '#rooms' },
+    { label: t('summary.forSale'), value: count((s) => s === 'FOR_SALE'), href: '#rooms' },
     {
-      label: 'Açık çakışma',
+      label: t('summary.occupied'),
+      value: count((s) => s === 'OVERNIGHT' || s === 'HOURLY'),
+      href: '#rooms',
+    },
+    {
+      label: t('summary.openConflicts'),
       // The list query is capped; past the cap the exact number is unknown.
       value: !conflicts
         ? '–'
@@ -43,7 +49,7 @@ export function SummaryStrip({ propertyId }: { propertyId: string }) {
       tone: openConflicts > 0 ? 'warning' : undefined,
     },
     {
-      label: 'Sorunlu kanal',
+      label: t('summary.badChannels'),
       value: channels ? `${badChannels} / ${channels.length}` : '–',
       href: '#channels',
       tone: badChannels > 0 ? 'error' : undefined,
@@ -53,7 +59,7 @@ export function SummaryStrip({ propertyId }: { propertyId: string }) {
   return (
     <Box
       component="nav"
-      aria-label="Özet"
+      aria-label={t('summary.label')}
       sx={{
         display: 'grid',
         gap: 1,

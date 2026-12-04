@@ -8,6 +8,7 @@ import Typography from '@mui/material/Typography';
 import { SectionCard } from '@/components/SectionCard';
 import { config } from '@/lib/config';
 import { dayLabel, formatTime } from '@/lib/time';
+import { useWords } from '@/lib/useWords';
 import { productLabel, reasonLabel, resolutionLabel } from './labels';
 import { useConflicts } from './useConflicts';
 
@@ -29,6 +30,8 @@ const countLabel = (list: unknown[] | undefined) =>
 
 /** Sales that got no room (room-sync records them instead of overbooking a room). */
 export function ConflictList({ propertyId, timeZone, now }: Props) {
+  const words = useWords();
+  const { t } = words;
   const [open, setOpen] = useState(true);
   const [channel, setChannel] = useState<string | null>(null);
   // Both lists are asked for so each tab can show its count; the live refetch updates both.
@@ -50,11 +53,13 @@ export function ConflictList({ propertyId, timeZone, now }: Props) {
         setOpen(value === 'open');
         setChannel(null);
       }}
-      aria-label="Çakışma durumu"
+      aria-label={t('conflicts.stateLabel')}
     >
-      <ToggleButton value="open">Açık {countLabel(openQuery.data?.conflicts)}</ToggleButton>
+      <ToggleButton value="open">
+        {t('conflicts.open', { count: countLabel(openQuery.data?.conflicts) })}
+      </ToggleButton>
       <ToggleButton value="resolved">
-        Çözülen {countLabel(resolvedQuery.data?.conflicts)}
+        {t('conflicts.resolved', { count: countLabel(resolvedQuery.data?.conflicts) })}
       </ToggleButton>
     </ToggleButtonGroup>
   );
@@ -66,7 +71,7 @@ export function ConflictList({ propertyId, timeZone, now }: Props) {
   );
   const groups: { day: string; items: Conflict[] }[] = [];
   for (const c of ordered) {
-    const day = dayLabel(at(c), now, timeZone);
+    const day = dayLabel(at(c), now, timeZone, words);
     const last = groups.at(-1);
     if (last?.day === day) last.items.push(c);
     else groups.push({ day, items: [c] });
@@ -75,8 +80,8 @@ export function ConflictList({ propertyId, timeZone, now }: Props) {
   return (
     <SectionCard
       id="conflicts"
-      title="Çakışmalar"
-      subtitle="Kanalın sattığı ama oda bulunamayan rezervasyonlar. Taşıma, upgrade ya da iptal kararı bekliyor."
+      title={t('conflicts.title')}
+      subtitle={t('conflicts.subtitle')}
       action={tabs}
       loading={loading}
       error={error}
@@ -86,13 +91,13 @@ export function ConflictList({ propertyId, timeZone, now }: Props) {
         <Stack
           direction="row"
           sx={{ gap: 0.5, flexWrap: 'wrap', mb: 1.5 }}
-          aria-label="Kanal filtresi"
+          aria-label={t('conflicts.channelFilter')}
         >
           {[null, ...channels].map((code) => (
             <Chip
               key={code ?? 'all'}
               size="small"
-              label={code ?? 'Tümü'}
+              label={code ?? t('conflicts.all')}
               color={channel === code ? 'primary' : 'default'}
               variant={channel === code ? 'filled' : 'outlined'}
               onClick={() => setChannel(code)}
@@ -102,7 +107,7 @@ export function ConflictList({ propertyId, timeZone, now }: Props) {
       )}
       {shown.length === 0 ? (
         <Typography variant="body2" color="text.secondary">
-          {open ? 'Açık çakışma yok.' : 'Çözülen çakışma yok.'}
+          {open ? t('conflicts.noneOpen') : t('conflicts.noneResolved')}
         </Typography>
       ) : (
         <Stack sx={{ gap: 2 }}>
@@ -138,12 +143,13 @@ function ConflictRow({
   timeZone: string;
   now: Date;
 }) {
-  const startDay = dayLabel(c.start, now, timeZone);
-  const endDay = dayLabel(c.end, now, timeZone);
+  const words = useWords();
+  const startDay = dayLabel(c.start, now, timeZone, words);
+  const endDay = dayLabel(c.end, now, timeZone, words);
   const end =
     endDay === startDay
       ? formatTime(c.end, timeZone)
-      : `${endDay.toLocaleLowerCase('tr')} ${formatTime(c.end, timeZone)}`;
+      : `${endDay.toLocaleLowerCase(words.intl)} ${formatTime(c.end, timeZone)}`;
   return (
     <Stack sx={{ gap: 0.25, minWidth: 0 }}>
       <Stack
@@ -151,13 +157,13 @@ function ConflictRow({
         sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}
       >
         <Typography variant="body2" sx={{ fontWeight: 600 }}>
-          {c.roomType} · {productLabel(c.product)}
+          {c.roomType} · {productLabel(c.product, words)}
         </Typography>
         <Chip
           size="small"
           variant="outlined"
           color={c.resolvedAt ? 'default' : 'warning'}
-          label={c.resolvedAt ? resolutionLabel(c.resolution) : reasonLabel(c.reason)}
+          label={c.resolvedAt ? resolutionLabel(c.resolution, words) : reasonLabel(c.reason, words)}
         />
       </Stack>
       <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>

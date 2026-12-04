@@ -6,6 +6,7 @@ import { SectionCard } from '@/components/SectionCard';
 import type { RoomStatus } from '@/graphql/generated/graphql';
 import { STATUS_STYLES, statusStyle } from '@/lib/status';
 import { formatDuration } from '@/lib/time';
+import { useWords } from '@/lib/useWords';
 import { balancedColumns } from './balancedColumns';
 import { tileText } from './tileText';
 import { useRooms } from './useRooms';
@@ -32,6 +33,7 @@ function groupByType(rooms: Room[]): { roomType: string; rooms: Room[] }[] {
 
 export function RoomCards({ propertyId, timeZone, now }: Props) {
   const { data, loading, error } = useRooms(propertyId);
+  const { t } = useWords();
   const rooms = data?.rooms ?? [];
 
   const counts = new Map<RoomStatus, number>();
@@ -47,7 +49,7 @@ export function RoomCards({ propertyId, timeZone, now }: Props) {
               sx={{ width: 10, height: 10, borderRadius: '2px', bgcolor: statusStyle(status).bg }}
             />
             <Typography variant="caption">
-              {statusStyle(status).label} {counts.get(status)}
+              {t(`status.${status}`)} {counts.get(status)}
             </Typography>
           </Stack>
         ))}
@@ -57,7 +59,7 @@ export function RoomCards({ propertyId, timeZone, now }: Props) {
   return (
     <SectionCard
       id="rooms"
-      title="Odalar"
+      title={t('rooms.title')}
       action={legend}
       loading={loading}
       error={error}
@@ -90,12 +92,17 @@ const BAR_ORDER: RoomStatus[] = [
 ];
 
 function TypeHeader({ roomType, rooms }: { roomType: string; rooms: Room[] }) {
+  const { t, intl } = useWords();
   const count = (status: RoomStatus) => rooms.filter((r) => r.status === status).length;
-  const taken = count('OVERNIGHT') + count('HOURLY');
-  const parts = [`${taken} dolu`, `${count('FOR_SALE')} satışta`];
+  // "3 occupied · 12 for sale · 1 cleaning": occupied joins overnight and hourly.
+  const part = (label: string, n: number) =>
+    t('rooms.part', { label: label.toLocaleLowerCase(intl), count: n });
+  const parts = [
+    part(t('summary.occupied'), count('OVERNIGHT') + count('HOURLY')),
+    part(t('status.FOR_SALE'), count('FOR_SALE')),
+  ];
   for (const status of ['CLEANING', 'MAINTENANCE', 'STOP_SELL'] as const) {
-    if (count(status) > 0)
-      parts.push(`${count(status)} ${statusStyle(status).label.toLocaleLowerCase('tr')}`);
+    if (count(status) > 0) parts.push(part(t(`status.${status}`), count(status)));
   }
   return (
     <Stack direction="row" sx={{ alignItems: 'center', gap: 1.25, flexWrap: 'wrap', mb: 1 }}>
@@ -103,7 +110,7 @@ function TypeHeader({ roomType, rooms }: { roomType: string; rooms: Room[] }) {
         {roomType}
       </Typography>
       <Typography variant="caption" color="text.secondary">
-        {rooms.length} oda · {parts.join(' · ')}
+        {t('rooms.count', { count: rooms.length })} · {parts.join(' · ')}
       </Typography>
       <Box
         aria-hidden
@@ -164,17 +171,19 @@ function TileGrid({ children }: { children: ReactNode[] }) {
 }
 
 function RoomCard({ room, timeZone, now }: { room: Room; timeZone: string; now: Date }) {
+  const words = useWords();
+  const { t } = words;
   const style = statusStyle(room.status);
   const free = room.status === 'FOR_SALE';
-  const { date, text } = tileText(room, timeZone);
+  const { date, text } = tileText(room, timeZone, words);
 
   // The tile stays short; the hover hint carries the status, time left and the booking.
   const at = free ? room.nextStartAt : room.until;
-  const left = at && formatDuration(new Date(at).getTime() - now.getTime());
+  const left = at && formatDuration(new Date(at).getTime() - now.getTime(), words);
   const b = room.booking;
   const hint = [
-    `${room.number} · ${style.label}`,
-    left && (free ? `${left} sonra dolu` : `${left} kaldı`),
+    `${room.number} · ${t(`status.${room.status}`)}`,
+    left && t(free ? 'tile.takenIn' : 'tile.left', { duration: left }),
     // Skip the channel when the booking id already names it (ota-b1-00011).
     b && (b.externalId.startsWith(b.channel) ? b.externalId : `${b.channel} · ${b.externalId}`),
   ]

@@ -5,10 +5,12 @@ import CssBaseline from '@mui/material/CssBaseline';
 import { ThemeProvider } from '@mui/material/styles';
 import { AppCacheProvider } from '@mui/material-nextjs/v16-pagesRouter';
 import { ApolloProvider } from '@apollo/client/react';
+import { appWithTranslation } from 'next-i18next/pages';
 import { createApolloClient } from '@/apollo/client';
+import { i18nConfig } from '@/lib/i18n';
 import { theme } from '@/theme/theme';
 
-export default function App(props: AppProps) {
+function App(props: AppProps) {
   const { Component, pageProps } = props;
   // One client per browser tab (and per server render), created once, not on every render.
   const [client] = useState(createApolloClient);
@@ -27,3 +29,6 @@ export default function App(props: AppProps) {
     </AppCacheProvider>
   );
 }
+
+// Gives every page the translations its getStaticProps loaded (useTranslation).
+export default appWithTranslation(App, i18nConfig);

@@ -1,5 +1,6 @@
 import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
+import { useWords } from '@/lib/useWords';
 
 interface Props {
   properties: { id: string; name: string }[];
@@ -8,11 +9,12 @@ interface Props {
 }
 
 export function PropertySelect({ properties, value, onChange }: Props) {
+  const { t } = useWords();
   return (
     <TextField
       select
       size="small"
-      label="Tesis"
+      label={t('app.property')}
       value={value ?? ''}
       onChange={(e) => onChange(e.target.value)}
       sx={{ minWidth: 160, maxWidth: '100%' }}

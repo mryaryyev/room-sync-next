@@ -6,18 +6,12 @@ import Typography from '@mui/material/Typography';
 import { SectionCard } from '@/components/SectionCard';
 import type { ChannelAlertKind } from '@/graphql/generated/graphql';
 import { formatDateTime, formatDuration } from '@/lib/time';
+import { useWords } from '@/lib/useWords';
 import { useChannelHealth } from './useChannelHealth';
 
-/** What each alert means for the desk; the API's technical `detail` stays in the tooltip. */
-const ALERT_TEXT: Record<ChannelAlertKind, string> = {
-  UNREACHABLE: 'Yoklamalara cevap vermiyor',
-  MISSED_BOOKINGS: 'Bize ulaşmayan rezervasyon var',
-  SILENT: 'Beklenenden uzun süredir olay gelmiyor',
-  PUSH_FAILING: 'Stok güncellemeleri ulaşmıyor',
-};
-
-// A: the channel asks us before it sells. B: it sells first and tells us afterwards.
-const MODE_TEXT: Record<string, string> = { A: 'önce sorar', B: 'önce satar' };
+// Alerts are shown in desk words (`channels.alert.<KIND>`); the API's technical `detail` stays
+// in the tooltip. Mode A: the channel asks us before it sells. B: it sells first, tells us after.
+const alertKey = (kind: ChannelAlertKind) => `channels.alert.${kind}`;
 
 interface Props {
   timeZone: string;
@@ -25,24 +19,26 @@ interface Props {
 }
 
 export function ChannelHealth({ timeZone, now }: Props) {
+  const words = useWords();
+  const { t } = words;
   const { data, loading, error } = useChannelHealth();
   const channels = data?.channelHealth ?? [];
   const bad = channels.filter((c) => !c.ok).length;
-  const when = (iso: string | null) => (iso ? formatDateTime(iso, timeZone) : '—');
+  const when = (iso: string | null) => (iso ? formatDateTime(iso, timeZone, words.intl) : '—');
 
   const summary = data && (
     <Chip
       size="small"
       variant="outlined"
       color={bad > 0 ? 'error' : 'success'}
-      label={bad > 0 ? `${bad} / ${channels.length} sorunlu` : 'Hepsi sağlıklı'}
+      label={bad > 0 ? t('channels.bad', { bad, all: channels.length }) : t('channels.allOk')}
     />
   );
 
   return (
     <SectionCard
       id="channels"
-      title="Kanal sağlığı"
+      title={t('channels.title')}
       action={summary}
       loading={loading}
       error={error}
@@ -66,13 +62,13 @@ export function ChannelHealth({ timeZone, now }: Props) {
                 {channel.code}
               </Typography>
               <Typography variant="caption" color="text.secondary" sx={{ mr: 'auto' }}>
-                {MODE_TEXT[channel.mode] ?? channel.mode}
+                {t(`channels.mode.${channel.mode}`, { defaultValue: channel.mode })}
               </Typography>
               <Typography
                 variant="caption"
                 sx={{ fontWeight: 600, color: channel.ok ? 'success.dark' : 'error.main' }}
               >
-                {channel.ok ? 'Sağlıklı' : 'Sorun var'}
+                {channel.ok ? t('channels.ok') : t('channels.problem')}
               </Typography>
             </Stack>
             {channel.alerts.map((alert) => (
@@ -83,17 +79,25 @@ export function ChannelHealth({ timeZone, now }: Props) {
                 title={alert.detail}
                 sx={{ overflowWrap: 'anywhere' }}
               >
-                {ALERT_TEXT[alert.kind]} ·{' '}
-                {formatDuration(now.getTime() - new Date(alert.openedAt).getTime())} önce açıldı
+                {t(alertKey(alert.kind))} ·{' '}
+                {t('channels.openedAgo', {
+                  duration: formatDuration(
+                    now.getTime() - new Date(alert.openedAt).getTime(),
+                    words,
+                  ),
+                })}
               </Typography>
             ))}
             {channel.missingBookings.length > 0 && (
               <Typography variant="caption" color="error" sx={{ overflowWrap: 'anywhere' }}>
-                Bizde olmayan rezervasyonlar: {channel.missingBookings.join(', ')}
+                {t('channels.missing', { list: channel.missingBookings.join(', ') })}
               </Typography>
             )}
             <Typography variant="caption" color="text.secondary">
-              Son olay {when(channel.lastEventAt)} · son stok {when(channel.lastDeliveredAt)}
+              {t('channels.last', {
+                event: when(channel.lastEventAt),
+                push: when(channel.lastDeliveredAt),
+              })}
             </Typography>
           </Stack>
         ))}

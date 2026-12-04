@@ -1,5 +1,7 @@
 // Times are shown in the property's own time zone, not the browser's: a front desk in Seoul
 // reads "14:00" the same way wherever the screen is opened. Only Intl is used, no date library.
+// Words and date formats follow the screen language (`Words`); clock times are 24 h in every one.
+import type { Words } from './i18n';
 
 const HOUR_MS = 3_600_000;
 
@@ -49,9 +51,9 @@ export function addLocalDays(dayStart: Date, days: number, timeZone: string): Da
   return startOfLocalDay(new Date(dayStart.getTime() + (days * 24 + 12) * HOUR_MS), timeZone);
 }
 
-/** "14:05" in the property's zone. */
+/** "14:05" in the property's zone; the same digits in every language. */
 export function formatTime(iso: string | Date, timeZone: string): string {
-  return new Intl.DateTimeFormat('tr-TR', {
+  return new Intl.DateTimeFormat('en-GB', {
     timeZone,
     hour: '2-digit',
     minute: '2-digit',
@@ -59,9 +61,9 @@ export function formatTime(iso: string | Date, timeZone: string): string {
   }).format(new Date(iso));
 }
 
-/** "3 Ara 14:05" in the property's zone. */
-export function formatDateTime(iso: string | Date, timeZone: string): string {
-  return new Intl.DateTimeFormat('tr-TR', {
+/** "12월 3일 14:05" / "3 Ara 14:05" in the property's zone. */
+export function formatDateTime(iso: string | Date, timeZone: string, intl: string): string {
+  return new Intl.DateTimeFormat(intl, {
     timeZone,
     day: 'numeric',
     month: 'short',
@@ -71,9 +73,9 @@ export function formatDateTime(iso: string | Date, timeZone: string): string {
   }).format(new Date(iso));
 }
 
-/** "3 Ara Çar" in the property's zone. */
-export function formatDay(iso: string | Date, timeZone: string): string {
-  return new Intl.DateTimeFormat('tr-TR', {
+/** "12월 3일 (목)" / "3 Ara Per" / "Thu, Dec 3" in the property's zone. */
+export function formatDay(iso: string | Date, timeZone: string, intl: string): string {
+  return new Intl.DateTimeFormat(intl, {
     timeZone,
     day: 'numeric',
     month: 'short',
@@ -83,22 +85,22 @@ export function formatDay(iso: string | Date, timeZone: string): string {
 
 const MINUTE_MS = 60_000;
 
-/** "45 dk", "3 sa 15 dk", "2 gün 5 sa": a length of time for the desk, cut to whole minutes. */
-export function formatDuration(ms: number): string {
+/** "45분" / "3 sa 15 dk" / "2 d 5 h": a length of time for the desk, cut to whole minutes. */
+export function formatDuration(ms: number, { t }: Words): string {
   const minutes = Math.max(0, Math.floor(ms / MINUTE_MS));
-  const days = Math.floor(minutes / 1440);
-  const hours = Math.floor((minutes % 1440) / 60);
-  const mins = minutes % 60;
-  if (days > 0) return hours > 0 ? `${days} gün ${hours} sa` : `${days} gün`;
-  if (hours > 0) return mins > 0 ? `${hours} sa ${mins} dk` : `${hours} sa`;
-  return `${mins} dk`;
+  const d = Math.floor(minutes / 1440);
+  const h = Math.floor((minutes % 1440) / 60);
+  const m = minutes % 60;
+  if (d > 0) return h > 0 ? t('duration.dayHour', { d, h }) : t('duration.day', { d });
+  if (h > 0) return m > 0 ? t('duration.hourMin', { h, m }) : t('duration.hour', { h });
+  return t('duration.min', { m });
 }
 
-/** "Bugün", "Yarın" or "7 Ara Pzt": the local day of `iso` as seen from `now`. */
-export function dayLabel(iso: string | Date, now: Date, timeZone: string): string {
+/** "오늘", "내일" or the date: the local day of `iso` as seen from `now`. */
+export function dayLabel(iso: string | Date, now: Date, timeZone: string, words: Words): string {
   const day = startOfLocalDay(new Date(iso), timeZone).getTime();
   const today = startOfLocalDay(now, timeZone);
-  if (day === today.getTime()) return 'Bugün';
-  if (day === addLocalDays(today, 1, timeZone).getTime()) return 'Yarın';
-  return formatDay(iso, timeZone);
+  if (day === today.getTime()) return words.t('day.today');
+  if (day === addLocalDays(today, 1, timeZone).getTime()) return words.t('day.tomorrow');
+  return formatDay(iso, timeZone, words.intl);
 }

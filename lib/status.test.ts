@@ -26,10 +26,9 @@ const ALL_STATUSES: RoomStatus[] = [
 const ALL_KINDS: SegmentKind[] = ['OVERNIGHT', 'HOURLY', 'MAINTENANCE', 'STOP_SELL'];
 
 describe('status colors', () => {
-  it('gives every status a label and a color', () => {
+  it('gives every status a color', () => {
     expect(Object.keys(STATUS_STYLES).sort()).toEqual([...ALL_STATUSES].sort());
     for (const status of ALL_STATUSES) {
-      expect(statusStyle(status).label).not.toBe('');
       expect(statusStyle(status).bg).toMatch(/^#[0-9a-f]{6}$/);
     }
   });

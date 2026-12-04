@@ -1,4 +1,5 @@
 import type { RoomStatus } from '@/graphql/generated/graphql';
+import type { Words } from '@/lib/i18n';
 import { formatDay, formatTime } from '@/lib/time';
 
 export interface TileRoom {
@@ -10,38 +11,34 @@ export interface TileRoom {
 }
 
 export interface TileText {
-  /** Upper line, "4 Ara Per"; empty when there is no time to show. */
+  /** Upper line, "12월 4일 (금)"; empty when there is no time to show. */
   date: string;
-  /** Lower line, one pattern for every status: "Giriş 20:00", "Çıkış 12:00" or a single word. */
+  /** Lower line, one pattern for every status: "입실 20:00", "퇴실 12:00" or a single word. */
   text: string;
 }
 
 // The word says what happens at the time shown: the room is taken, freed, ready or reopened.
-const UNTIL_WORD: Record<RoomStatus, string> = {
-  FOR_SALE: 'Giriş',
-  OVERNIGHT: 'Çıkış',
-  HOURLY: 'Çıkış',
-  CLEANING: 'Hazır',
-  MAINTENANCE: 'Açılış',
-  STOP_SELL: 'Açılış',
-};
-
-// Without a time: free with nothing ahead, or a block with no end.
-const NO_TIME: Record<RoomStatus, string> = {
-  FOR_SALE: 'Boş',
-  OVERNIGHT: 'Dolu',
-  HOURLY: 'Dolu',
-  CLEANING: 'Temizlik',
-  MAINTENANCE: 'Bakım',
-  STOP_SELL: 'Satış kapalı',
+const AT_KEY: Record<RoomStatus, string> = {
+  FOR_SALE: 'tile.checkIn',
+  OVERNIGHT: 'tile.checkOut',
+  HOURLY: 'tile.checkOut',
+  CLEANING: 'tile.ready',
+  MAINTENANCE: 'tile.reopen',
+  STOP_SELL: 'tile.reopen',
 };
 
 /** What a room tile says, always as date over "<event> <time>" in the property's time zone. */
-export function tileText(room: TileRoom, timeZone: string): TileText {
+export function tileText(room: TileRoom, timeZone: string, { t, intl }: Words): TileText {
   const at = room.status === 'FOR_SALE' ? room.nextStartAt : room.until;
-  if (!at) return { date: '', text: NO_TIME[room.status] };
+  if (!at) {
+    // Free with nothing ahead, or a status without an end: the status name alone.
+    return {
+      date: '',
+      text: room.status === 'FOR_SALE' ? t('tile.empty') : t(`status.${room.status}`),
+    };
+  }
   return {
-    date: formatDay(at, timeZone),
-    text: `${UNTIL_WORD[room.status]} ${formatTime(at, timeZone)}`,
+    date: formatDay(at, timeZone, intl),
+    text: t(AT_KEY[room.status], { time: formatTime(at, timeZone) }),
   };
 }
