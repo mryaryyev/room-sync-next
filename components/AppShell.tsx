@@ -129,6 +129,9 @@ export function AppShell({ children }: Props) {
                       sx={{
                         px: { xs: 2, sm: 2.5 },
                         py: 0.75,
+                        // Same width in every language, so switching KO/EN does not resize the tabs.
+                        minWidth: '7.5rem',
+                        textAlign: 'center',
                         borderRadius: 999,
                         border: '1px solid',
                         borderColor: active ? 'primary.main' : 'grey.300',
